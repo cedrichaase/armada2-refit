@@ -132,7 +132,7 @@ doc = "GameObject::objectList walked read-only into Scene.objects.jsonl (`object
 doc = "Team::GetResource read for a team's bank, read-only (`bank`)"
 
 [hook.autonomy]
-doc = "Craft::GetMovementAutonomy and GetSpecialWeaponAutonomy read for the `state` marks, read-only"
+doc = "Craft::Get{Movement,SpecialWeapon}Autonomy read for `state` marks; SetMovementAutonomy for `autonomy`"
 
 [hook.windowed]
 doc = "Debug_SystemCleanup, as the engine's assert and exception handlers call it: a new windowed device (`windowed`)"
@@ -948,6 +948,14 @@ symbol = "Craft::GetMovementAutonomy"
 kind = "fn"
 addr = 0x4c9b40
 check = "8b 41 44 6a 00 68 58 13"
+used_by = ["autonomy"]
+
+[[sym]]
+id = "fn_set_move_autonomy"
+symbol = "Craft::SetMovementAutonomy"
+kind = "fn"
+addr = 0x4c9b70
+check = "55 8b ec 8b 41 44 6a 00"
 used_by = ["autonomy"]
 
 [[sym]]

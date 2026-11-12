@@ -2194,6 +2194,21 @@ static void run_command(char *line)
     if ((s_ieq(t[0], "select+") || s_ieq(t[0], "add")) && n >= 2) { select_objs(t + 1, n - 1, 1); return; }
     if (s_ieq(t[0], "objects")) { list_objects(); return; }
     if (s_ieq(t[0], "bank")) { bank(t, n); return; }
+    if (s_ieq(t[0], "autonomy") && n >= 3) {
+        /* autonomy <name> <low|med|high|0|1|2>: Craft::SetMovementAutonomy, the value the
+         * bar's movement-autonomy buttons set (eMovementAutonomy: 0 low, 1 medium, 2 high) */
+        void *go;
+        int v = s_ieq(t[2], "low") ? 0 : s_ieq(t[2], "med") || s_ieq(t[2], "medium") ? 1 : s_ieq(t[2], "high") ? 2 : (int)s_atof(t[2]);
+        if (!need(SCENE_H_AUTONOMY)) return;
+        if (!(o = find_obj(t[1])) || !(go = craft_of(o))) { logline("  ! not a craft"); return; }
+        ((void (__thiscall *)(void *, int))a2e_addr(SCENE_S_FN_SET_MOVE_AUTONOMY))(go, v);
+        {
+            char b[64] = "  movement autonomy now ";
+            s_num(b, ((QueueSizeFn)a2e_addr(SCENE_S_FN_GET_MOVE_AUTONOMY))(go));
+            logline(b);
+        }
+        return;
+    }
     if (s_ieq(t[0], "marks")) {
         long i0 = g_nmarks > 16 ? g_nmarks - 16 : 0, i;
         char b[160];

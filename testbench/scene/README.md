@@ -205,6 +205,7 @@ that is not one of the scene's is written `#<id>`, the handle as an unsigned dec
 | `select+ <name> [<name> ...]`, `add ...` | add them to what is selected, as Shift-clicks do, without clearing it first; answers as `selection` |
 | `selection` | what is selected (`GetSelectNum`, `GetSelectList`), each one as `name[g<group> q<queue> c<class>]` (`#<id>` for an object not the scene's; `q` for producers only; group -1 for none), then every control group that is not empty, ships' and stations' (`scene.groups`) |
 | `bank [<team> \| <object>]` | a team's bank, read through `Team::GetResource` for each resource (`scene.bank`, read-only): `bank team 1 t=12.3 crew=750 officers=... dilithium=3500 latinum=... metal=... biomatter=...`, with the simulation's time; the local player's team without an argument. Also written as a `bank` mark |
+| `autonomy <name> <low\|med\|high>` | a craft's movement autonomy set through `Craft::SetMovementAutonomy` (0 low, 1 medium, 2 high; `scene.autonomy`), as the bar's buttons leave it; answers the value read back |
 | `marks` | how many marks `Scene.marks` has, and the last 16, each as written (`Expect scene "marks" answers "cloak.done obj=warbird"`) |
 
 ## Objects
