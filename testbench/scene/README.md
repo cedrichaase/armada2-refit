@@ -111,6 +111,10 @@ writes its files). The bench gathers `Scene.log`, `Scene.ini`, `Scene.marks` and
 | `Enable` | 1 | 0 writes no `Scene.marks` |
 | `FireGap` | 1.0 | seconds without a shooter's ordnance of a weapon that end its burst (`fire.end`) |
 | `Still` | 0.3 | seconds without the camera moving that settle it (`camera.still`) |
+| `SimTime` | 0 | 1: every mark carries `t=`, the simulation's time in seconds (`Get_Time`) when it is written, beside the wall-clock tick; for timing game rules independently of the frame rate and the game speed |
+| `Ordnance` | 0 | 1: every ordnance on its own: `ord.new` (`id`, `obj` the shooter, `weapon`, `target`, `at`) when first seen, and `ord.gone` (`at` where it was last seen, `life` in seconds, `tgt_at` and `d`, its distance from the target then) when it leaves the list: a torpedo shot down far from its target against one that hit |
+| `OrdnanceSkip` | | ODF name prefixes, comma-separated, that `Ordnance=1` leaves out (`phaser,fphas` for the beams) |
+| `State` | 0 | milliseconds: that often, one `state` line per scene craft (`obj`, `pos`, `hull`, `sh` shields, `sp` special energy, `q` a producer's queue length, and `ma` and `swa`, a craft's movement and special-weapon autonomy as `Craft::GetMovementAutonomy` and `GetSpecialWeaponAutonomy` answer, `scene.autonomy`); for speeds, special energy over time, build queues and autonomy |
 
 `[Object.<name>]`, one per object, built in file order:
 
@@ -200,6 +204,7 @@ that is not one of the scene's is written `#<id>`, the handle as an unsigned dec
 | `select <name> [<name> ...]` | select the first as a click does and add the rest as Shift-clicks do, through the overview's own `Select` (its vtable: on Roots FleetOpsHook's, which keeps its own array and cap of 30), up to 39 names (a command has at most 40 words); answers as `selection` |
 | `select+ <name> [<name> ...]`, `add ...` | add them to what is selected, as Shift-clicks do, without clearing it first; answers as `selection` |
 | `selection` | what is selected (`GetSelectNum`, `GetSelectList`), each one as `name[g<group> q<queue> c<class>]` (`#<id>` for an object not the scene's; `q` for producers only; group -1 for none), then every control group that is not empty, ships' and stations' (`scene.groups`) |
+| `bank [<team> \| <object>]` | a team's bank, read through `Team::GetResource` for each resource (`scene.bank`, read-only): `bank team 1 t=12.3 crew=750 officers=... dilithium=3500 latinum=... metal=... biomatter=...`, with the simulation's time; the local player's team without an argument. Also written as a `bank` mark |
 | `marks` | how many marks `Scene.marks` has, and the last 16, each as written (`Expect scene "marks" answers "cloak.done obj=warbird"`) |
 
 ## Objects

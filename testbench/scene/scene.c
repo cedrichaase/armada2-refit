@@ -119,6 +119,7 @@ static int *g_waypoint_orig;   /* the binding's own state, put back when let go 
 #define CRAFT_SET_CREW   a2e_addr(SCENE_S_FN_CRAFT_SET_CREW)
 #define TEAM_GET         a2e_addr(SCENE_S_FN_TEAM_GET)     /* Team::GetTeam(int), static: Team &, unchecked */
 #define MAX_TEAM         SCENE_V_MAX_TEAM
+#define TEAM_GET_RES     a2e_addr(SCENE_S_FN_TEAM_GET_RESOURCE)  /* Team::GetResource(eResource): float, read-only */
 #define TEAM_RACE        SCENE_F_TEAM_RACE
 #define RACE_CITY_NAME   SCENE_F_RACE_CITY_NAME  /* Race: cityTextureName, inline */
 #define PL_TEAM          SCENE_F_OBJ_TEAM        /* GameObject: its team */
@@ -217,6 +218,7 @@ typedef void   (__thiscall *PlFloatFn)(void *planet, float v);
 typedef float  (__thiscall *PlGetFloatFn)(void *planet);
 typedef void   (__thiscall *PlVoidFn)(void *planet);
 typedef BYTE  *(__cdecl    *TeamGetFn)(int team);
+typedef float  (__thiscall *TeamGetResFn)(void *team, int resource);
 typedef void   (__thiscall *SetCommandBuildFn)(void *go, int cmd, const void *cls, const float *pos, int flag);
 typedef void  *(__cdecl    *ClassFindFn)(const char *odf);
 typedef float  (__thiscall *TeamAddResFn)(void *team, float amount, int resource);
@@ -335,6 +337,16 @@ static void logline(const char *s) { file_append(g_logpath, s); }
 static void zoom_command(int n, char **t);
 
 /* Two decimals, for the zoom. */
+static void s_flt3(char *d, float f)
+{
+    long t = (long)(f * 1000.0f + (f < 0 ? -0.5f : 0.5f));
+    if (t < 0) { s_cat(d, "-"); t = -t; }
+    s_num(d, t / 1000);
+    s_cat(d, ".");
+    if (t % 1000 < 100) s_cat(d, "0");
+    if (t % 1000 < 10) s_cat(d, "0");
+    s_num(d, t % 1000);
+}
 static void s_flt2(char *d, float f)
 {
     long t = (long)(f * 100.0f + (f < 0 ? -0.5f : 0.5f));
@@ -375,6 +387,7 @@ static DWORD g_mark_epoch;     /* the tick of the last epoch line */
 static long  g_nmarks;
 static char  g_mark_ring[16][128];   /* the last marks, for the `marks` command */
 static char  g_mb[400];        /* the mark being written */
+static int   g_mark_simt;      /* [Marks] SimTime=1: every mark carries t=<Get_Time>, the simulation's seconds */
 
 static void mark_epoch(void)
 {
@@ -398,6 +411,10 @@ static void mark_begin(DWORD tick, const char *kind)
     s_unum(g_mb, tick);
     s_cat(g_mb, " ");
     s_cat(g_mb, kind);
+    if (g_mark_simt) {             /* the time now, also on a mark dated back (fire.end) */
+        s_cat(g_mb, " t=");
+        s_flt3(g_mb, *(const float *)SIM_TIME);
+    }
 }
 
 static void mark_kv(const char *k, const char *v)
@@ -1696,6 +1713,7 @@ static void jb_pair(Jb *j, const char *k, int have, float cur, float max)
 typedef const char *(__thiscall *ObjStrFn)(void *obj);
 typedef void *(__cdecl *DynCastFn)(void *p, int vfdelta, void *src, void *dst, int is_ref);
 typedef int (__cdecl *UserTeamFn)(void);
+static void bank(char **t, int n);
 
 static void *cast_class(void *cls, DWORD td)
 {
@@ -2175,6 +2193,7 @@ static void run_command(char *line)
     if (s_ieq(t[0], "select") && n >= 2) { select_objs(t + 1, n - 1, 0); return; }
     if ((s_ieq(t[0], "select+") || s_ieq(t[0], "add")) && n >= 2) { select_objs(t + 1, n - 1, 1); return; }
     if (s_ieq(t[0], "objects")) { list_objects(); return; }
+    if (s_ieq(t[0], "bank")) { bank(t, n); return; }
     if (s_ieq(t[0], "marks")) {
         long i0 = g_nmarks > 16 ? g_nmarks - 16 : 0, i;
         char b[160];
@@ -2193,7 +2212,47 @@ static void run_command(char *line)
     }
     logline("  ! unknown command (camera, orbit, glide, spin, zoom, spawn, attack, heal, engines, weapons, "
             "immortal, special, energy, tech, kill, damage, team, cloak, colonize, goto, move, stop, center, pause, resume, hud, grid, "
-            "cursor, notices, tooltips, hover, shieldfx, query, objects, select, select+, selection, marks)");
+            "cursor, notices, tooltips, hover, shieldfx, query, objects, bank, select, select+, selection, marks)");
+}
+
+static void process_commands(void);
+
+/* bank [<team> | <object>]: a team's bank, read through Team::GetResource for each
+ * eResource (crew, officers, dilithium, latinum, metal, biomatter), with the simulation's
+ * time; the local player's team without an argument. Read-only. Also marked (`bank`). */
+static void bank(char **t, int n)
+{
+    static const char *const res[] = { "crew", "officers", "dilithium", "latinum", "metal", "biomatter" };
+    char  b[300];
+    int   tn = -1, r;
+    BYTE *team;
+    if (!need(SCENE_H_BANK)) return;
+    if (n >= 2 && s_isnum(t[1])) tn = (int)s_atof(t[1]);
+    else if (n >= 2) {
+        Obj  *o = find_obj(t[1]);
+        BYTE *go = o ? (BYTE *)entity_of(o->handle) : NULLPTR;
+        if (!go) { logline("  ! no such object"); return; }
+        tn = *(int *)(go + SCENE_F_OBJ_TEAM);
+    } else if (g_rdy[SCENE_H_OBJECTS]) tn = ((UserTeamFn)a2e_addr(SCENE_S_FN_USER_TEAM))();
+    team = tn >= 1 && tn <= MAX_TEAM ? ((TeamGetFn)TEAM_GET)(tn) : NULLPTR;
+    if (!team) { logline("  ! no such team"); return; }
+    b[0] = 0;
+    s_cat(b, "  bank team ");
+    s_num(b, tn);
+    s_cat(b, " t=");
+    s_flt(b, *(const float *)SIM_TIME);
+    mark_begin(GetTickCount(), "bank");
+    mark_kn("team", tn);
+    for (r = 0; r < 6; r++) {
+        float v = ((TeamGetResFn)TEAM_GET_RES)(team, r);
+        s_cat(b, " ");
+        s_cat(b, res[r]);
+        s_cat(b, "=");
+        s_flt(b, v);
+        mark_kf(res[r], v);
+    }
+    mark_end();
+    logline(b);
 }
 
 static void process_commands(void)
@@ -2366,6 +2425,35 @@ static int   g_nfire;
 static DWORD g_ord_prev[MAX_TRACK];
 static int   g_nord_prev;
 
+/* [Marks] Ordnance=1: every ordnance on its own, for measuring (STA64's parity work):
+ * `ord.new` as it is first seen (shooter, ODF, target, where), `ord.gone` once it is not
+ * on the list any more, where it was last seen and how far that was from its target's
+ * position then (an ordnance shot down far from its target, or one that hit). An optional
+ * `OrdnanceSkip=` names ODF prefixes left out (beams that would flood the file), comma-
+ * separated. Read-only, as the rest of the marks. */
+typedef struct { DWORD p; int owner, target; char odf[24]; float at[3]; DWORD born; } OrdT;
+static int   g_mark_ord;
+static char  g_mark_ord_skip[200];
+static OrdT  g_ordt[MAX_TRACK], g_ordt_cur[MAX_TRACK];
+static int   g_nordt;
+
+static int ord_skipped(const char *odf)
+{
+    const char *p = g_mark_ord_skip;
+    while (*p) {
+        int n = 0;
+        while (p[n] && p[n] != ',') n++;
+        if (n) {
+            int i = 0;
+            while (i < n && odf[i] && (odf[i] == p[i] || odf[i] == p[i] + 32)) i++;
+            if (i == n) return 1;
+        }
+        p += n;
+        if (*p == ',') p++;
+    }
+    return 0;
+}
+
 static void ord_odf(const BYTE *ord, char *out)
 {
     const BYTE *cls = *(BYTE *const *)(ord + ORD_CLASS);
@@ -2425,6 +2513,62 @@ static void poll_ordnance(DWORD now)
         f->live++;
         f->last = now;
         if (!tracked(g_ord_prev, g_nord_prev, (DWORD)ord)) f->shots++;
+        if (g_mark_ord && ncur <= MAX_TRACK && !ord_skipped(odf)) {
+            OrdT *c = &g_ordt_cur[ncur - 1];
+            const float *m = ((TransformFn)ENTITY_TRANSFORM)(ord);
+            int j, seen = 0;
+            c->p = (DWORD)ord;
+            c->owner = owner;
+            c->target = *(int *)(ord + ORD_TARGET);
+            s_copyn(c->odf, odf, sizeof c->odf);
+            if (m) { c->at[0] = m[9]; c->at[1] = m[10]; c->at[2] = m[11]; }
+            c->born = now;
+            for (j = 0; j < g_nordt; j++)
+                if (g_ordt[j].p == c->p && g_ordt[j].owner == owner && s_ieq(g_ordt[j].odf, odf)) { seen = 1; c->born = g_ordt[j].born; break; }
+            if (!seen) {
+                mark_begin(now, "ord.new");
+                mark_kv("id", "");
+                s_hex(g_mb, c->p);
+                mark_obj("obj", owner);
+                mark_kv("weapon", odf);
+                if (c->target) mark_obj("target", c->target);
+                mark_kvec("at", c->at);
+                mark_end();
+            }
+        } else if (g_mark_ord && ncur <= MAX_TRACK) {
+            g_ordt_cur[ncur - 1].p = 0;
+        }
+    }
+    if (g_mark_ord) {
+        int i, j;
+        for (i = 0; i < g_nordt; i++) {
+            OrdT *o = &g_ordt[i];
+            int still = 0;
+            if (!o->p) continue;
+            for (j = 0; j < ncur; j++)
+                if (g_ordt_cur[j].p == o->p && g_ordt_cur[j].owner == o->owner && s_ieq(g_ordt_cur[j].odf, o->odf)) { still = 1; break; }
+            if (still) continue;
+            mark_begin(now, "ord.gone");
+            mark_kv("id", "");
+            s_hex(g_mb, o->p);
+            mark_obj("obj", o->owner);
+            mark_kv("weapon", o->odf);
+            if (o->target) mark_obj("target", o->target);
+            mark_kvec("at", o->at);
+            mark_kf("life", (float)(now - o->born) / 1000.0f);
+            {
+                void *te = o->target ? entity_of(o->target) : NULLPTR;
+                const float *tm = te ? ((TransformFn)ENTITY_TRANSFORM)(te) : NULLPTR;
+                if (tm) {
+                    float dx = o->at[0] - tm[9], dy = o->at[1] - tm[10], dz = o->at[2] - tm[11];
+                    mark_kvec("tgt_at", &tm[9]);
+                    mark_kf("d", f_sqrt(dx * dx + dy * dy + dz * dz));
+                }
+            }
+            mark_end();
+        }
+        for (i = 0; i < ncur && i < MAX_TRACK; i++) g_ordt[i] = g_ordt_cur[i];
+        g_nordt = ncur < MAX_TRACK ? ncur : MAX_TRACK;
     }
     for (k = 0; k < g_nfire; k++) {
         Fire *f = &g_fire[k];
@@ -2490,11 +2634,49 @@ static void poll_explosions(DWORD now)
     g_exp_have = 1;
 }
 
+/* [Marks] State=<ms>: every that many ms, one `state` line per scene craft still there:
+ * where it is, hull, shields and special energy now, and a producer's queue length. For
+ * measuring speeds, special energy over time and build queues (STA64's parity work). */
+static DWORD g_mark_state, g_state_last;
+
+static void poll_state(DWORD now)
+{
+    int i;
+    if (!g_mark_state || now - g_state_last < g_mark_state || !g_rdy[SCENE_H_OBJECTS]) return;
+    g_state_last = now;
+    for (i = 0; i < g_nobj; i++) {
+        Obj  *o = &g_obj[i];
+        BYTE *go;
+        const float *m;
+        DWORD flags;
+        if (o->gone) continue;
+        go = (BYTE *)entity_of(o->handle);
+        if (!go) continue;
+        flags = *(DWORD *)(go + OBJECT_FLAGS);
+        mark_begin(now, "state");
+        mark_kv("obj", o->name);
+        m = ((TransformFn)ENTITY_TRANSFORM)(go);
+        if (m) mark_kvec("pos", &m[9]);
+        if (flags & FLAG_CRAFT) {
+            mark_kf("hull", *(float *)(go + SCENE_F_OBJ_HULL));
+            mark_kf("sh", *(float *)(go + CRAFT_SHIELDS));
+            mark_kf("sp", *(float *)(go + CRAFT_SPECIAL));
+        }
+        if ((flags & FLAG_PRODUCER) && g_rdy[SCENE_H_SELECT]) mark_kn("q", ((QueueSizeFn)QUEUE_SIZE)(go));
+        if ((flags & FLAG_CRAFT) && g_rdy[SCENE_H_AUTONOMY]) {
+            mark_kn("ma", ((QueueSizeFn)a2e_addr(SCENE_S_FN_GET_MOVE_AUTONOMY))(go));
+            mark_kn("swa", ((QueueSizeFn)a2e_addr(SCENE_S_FN_GET_SPW_AUTONOMY))(go));
+        }
+        mark_end();
+    }
+}
+
 static void marks_poll(void)
 {
     DWORD now;
     if (!g_marks_on || !g_ready) return;
     now = GetTickCount();
+    poll_state(now);
     poll_camera(now);
     if (g_rdy[SCENE_H_SELECT]) poll_selection(now);
     poll_objects(now);
@@ -2527,6 +2709,10 @@ static void build_scene(void)
     g_marks_on = ini_int("Marks", "Enable", 1);
     g_mark_gap = (DWORD)(ini_float("Marks", "FireGap", 1.0f) * 1000.0f);
     g_mark_still = (DWORD)(ini_float("Marks", "Still", 0.3f) * 1000.0f);
+    g_mark_simt = ini_int("Marks", "SimTime", 0);
+    g_mark_ord = ini_int("Marks", "Ordnance", 0);
+    GetPrivateProfileStringA("Marks", "OrdnanceSkip", "", g_mark_ord_skip, sizeof g_mark_ord_skip, g_ini);
+    g_mark_state = (DWORD)ini_int("Marks", "State", 0);
     if (g_marks_on) { mark_epoch(); logline("marks to Scene.marks"); }
     GetPrivateProfileStringA("Scene", "Anchor", "camera", b, 32, g_ini);
     if (b[0] == 'c' || b[0] == 'C') {
