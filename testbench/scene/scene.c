@@ -2004,6 +2004,65 @@ static void run_command(char *line)
         }
         return;
     }
+    /* SIM-57 measurement only (local branch measure/sim57-cmds): the mission-script calls
+     * ScriptInterfaceImp::SetPosition(h, path, i), PointAt(h, target | path) and
+     * SetAngularVelocity(h, &v), called as a script calls them. Addresses are stock
+     * gog-1.1's (armada2.map); refused unless GetLocation sits where gog-1.1 has it. */
+    if (s_ieq(t[0], "paths")) {
+        /* AiPath::pathList (std::list head at 0x7347c4; node +8 = AiPath*, AiPath +0x1c = label) */
+        char  b[300];
+        DWORD head, nd;
+        int   cnt = 0;
+        if (a2e_addr(SCENE_S_SI_GET_LOCATION) != 0x453140) { logline("  ! not stock gog-1.1"); return; }
+        head = *(DWORD *)0x7347c4;
+        b[0] = 0; s_cat(b, "  paths:");
+        for (nd = head ? *(DWORD *)head : 0; nd && nd != head && cnt < 200; nd = *(DWORD *)nd, cnt++) {
+            BYTE *ap = *(BYTE **)(nd + 8);
+            const char *lab = ap ? *(const char **)(ap + 0x1c) : NULLPTR;
+            if (cnt < 12 && s_len(b) < 220) { s_cat(b, " "); s_copyn(b + s_len(b), lab ? lab : "(null)", 24); }
+        }
+        s_cat(b, " count="); s_num(b, cnt);
+        logline(b);
+        return;
+    }
+    if ((s_ieq(t[0], "setpos") && n >= 3) || (s_ieq(t[0], "pointat") && n >= 3) ||
+        (s_ieq(t[0], "omega") && n >= 5)) {
+        typedef void (__thiscall *SetPosFn)(void *si, int h, char *path, int i);
+        typedef void (__thiscall *PointAtObjFn)(void *si, int h, int target);
+        typedef void (__thiscall *PointAtPathFn)(void *si, int h, char *path);
+        typedef void (__thiscall *OmegaFn)(void *si, int h, const float *v);
+        char  path[72];
+        Obj  *tg;
+        if (a2e_addr(SCENE_S_SI_GET_LOCATION) != 0x453140) { logline("  ! not stock gog-1.1"); return; }
+        if (!(o = find_obj(t[1]))) { logline("  ! no such object"); return; }
+        if (s_ieq(t[0], "setpos") && n >= 5 && s_isnum(t[2])) {
+            /* setpos <obj> x y z: SetPosition's body after its path lookup, verbatim:
+             * velocity (+0xdc) zeroed, then the object's virtual SetOrigin (+0x20). */
+            typedef void (__thiscall *SetOriginFn)(void *go, const float *p);
+            BYTE *go = (BYTE *)entity_of(o->handle);
+            float p[3];
+            if (!go || !(*(DWORD *)(go + 0x14) & 4) || *(go + 0x113)) { logline("  ! not a live game object"); return; }
+            p[0] = s_atof(t[2]); p[1] = s_atof(t[3]); p[2] = s_atof(t[4]);
+            ((float *)(go + 0xdc))[0] = 0; ((float *)(go + 0xdc))[1] = 0; ((float *)(go + 0xdc))[2] = 0;
+            ((SetOriginFn)(*(DWORD **)go)[0x20 / 4])(go, p);
+        } else if (s_ieq(t[0], "setpos")) {
+            s_copyn(path, t[2], 64);
+            ((SetPosFn)0x4554d0)(SI_INSTANCE, o->handle, path, n >= 4 ? (int)s_atof(t[3]) : 0);
+        } else if (s_ieq(t[0], "pointat")) {
+            if ((tg = find_obj(t[2])) != NULLPTR)
+                ((PointAtObjFn)0x4556b0)(SI_INSTANCE, o->handle, tg->handle);
+            else {
+                s_copyn(path, t[2], 64);
+                ((PointAtPathFn)0x4555f0)(SI_INSTANCE, o->handle, path);
+            }
+        } else {
+            float v[3];
+            v[0] = s_atof(t[2]); v[1] = s_atof(t[3]); v[2] = s_atof(t[4]);
+            ((OmegaFn)0x4555b0)(SI_INSTANCE, o->handle, v);
+        }
+        logline("  ok");
+        return;
+    }
     if (s_ieq(t[0], "kill") && n >= 2) {
         if (!need(SCENE_H_KILL)) return;
         if (!(o = find_obj(t[1])) || !craft_of(o)) { logline("  ! not a craft"); return; }
@@ -2672,6 +2731,18 @@ static void poll_state(DWORD now)
         mark_kv("obj", o->name);
         m = ((TransformFn)ENTITY_TRANSFORM)(go);
         if (m) mark_kvec("pos", &m[9]);
+        if (m) {   /* SIM-57: facing (transform front row), velocity +0xdc, angular velocity +0xb8 */
+            char b[64];
+            b[0] = 0;
+            s_flt3(b, m[6]); s_cat(b, ","); s_flt3(b, m[7]); s_cat(b, ","); s_flt3(b, m[8]);
+            mark_kv("fwd", b);
+            mark_kvec("vel", (const float *)(go + 0xdc));
+            b[0] = 0;
+            s_flt3(b, *(float *)(go + 0xb8)); s_cat(b, ",");
+            s_flt3(b, *(float *)(go + 0xbc)); s_cat(b, ",");
+            s_flt3(b, *(float *)(go + 0xc0));
+            mark_kv("om", b);
+        }
         if (flags & FLAG_CRAFT) {
             mark_kf("hull", *(float *)(go + SCENE_F_OBJ_HULL));
             mark_kf("sh", *(float *)(go + CRAFT_SHIELDS));
