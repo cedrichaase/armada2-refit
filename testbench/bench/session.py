@@ -472,7 +472,7 @@ class Session:
         """The clone's settings file (the game descriptor's `[settings] file`, under the
         game's data directory); the adapters by `[settings] kind` are `armada-prf` and
         `fo-settings-xml`."""
-        if config.SETTINGS_KIND not in ('armada-prf', 'fo-settings-xml'):
+        if config.SETTINGS_KIND not in ('armada-prf', 'armada1-prf', 'fo-settings-xml'):
             raise GameError(f'no settings adapter for {config.SETTINGS_KIND!r} '
                             f'({config.GAME_ID}) yet')
         return self.exe_dir / config.SETTINGS_FILE
@@ -496,6 +496,10 @@ class Session:
                 set_xml_value(self.prf(), key, val)
             self.log.action(f'{config.SETTINGS_FILE} display mode set to {w}x{h}, fullscreen, '
                             'no intro video')
+        elif config.SETTINGS_KIND == 'armada1-prf':
+            # Armada 1 (local measurement descriptor): resolution only; line 6 is one number.
+            set_prf_resolution(self.prf(), w, h)
+            self.log.action(f'{config.SETTINGS_FILE} resolution set to {w}x{h}')
         else:
             set_prf_resolution(self.prf(), w, h)
             self.log.action(f'{config.SETTINGS_FILE} resolution set to {w}x{h}')
@@ -658,6 +662,8 @@ class Session:
         needs Direct3D 9; a clone that carries a `d3d9.dll` of its own (the old Display8 of
         `display/bench-abi.sh old-display`, which forwards to DXVK) gets its override."""
         o = config.DLL_OVERRIDES
+        if (self.exe_dir / 'ddraw.dll').exists():
+            o += ';ddraw=n,b'   # Armada 1: GOG's DirectDraw-to-d3d9 wrapper
         if (self.exe_dir / 'd3d9.dll').exists():
             o += ';d3d9=n,b'
         return o

@@ -1,0 +1,49 @@
+# Star Trek: Armada (1), GOG 1.2 -- LOCAL, UNPUSHED bench descriptor for a measurement
+# (STA64 a1-movement, 2026-11-15). Not offered, not installable: nothing of ours goes in;
+# the clone is the install as it ships (GOG's ddraw.dll -> d3d9 -> DXVK).
+schema = 1
+id = "armada1"
+label = "Star Trek: Armada"
+offered = false
+installable = false
+default = false
+layers = []
+
+[exe]
+names = ["Armada.exe"]
+data_dir = ""
+
+[install]
+heroic = ["1582325353"]
+gog = ["1582325353"]
+folder = "Star Trek Armada"
+prefix = "Star Trek Armada"
+
+[settings]
+# ARMADA.PRF, Armada 1's layout: line 5 fields 7 and 8 are width and height as in A2,
+# line 6 is a single number (no interface mode field).
+kind = "armada1-prf"
+file = "ARMADA.PRF"
+keep = ["ARMADA.PRF", "RTS_CFG.h"]
+
+[logs]
+crash = "exception.txt"
+dirs = ["Logs"]
+
+[display]
+shell = [640, 480]
+hud_canvas = [640, 480]
+
+[files]
+textures = ["Textures/RGB"]
+texture_formats = ["tga"]
+sod = ["SOD"]
+sprites = ["Sprites"]
+odf = ["odf"]
+archives = []
+
+[paths]
+stem = "armada2-refit"
+
+[changesets]
+quiet = ["Armada.exe"]
