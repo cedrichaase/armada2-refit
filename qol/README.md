@@ -60,6 +60,7 @@ Status values: **idea** (not investigated), **scoped** (approach known, nothing 
 | [QOL-9](#qol-9-the-view-reaches-across-the-map) | The view reaches across the map | `Render3D.asi`, `[View] Distance=` | — | **done**, render3d's since qol 2.2.0 |
 | [QOL-10](#qol-10-move-queues) | Move queues: points appended with Tab, flown at once, each leg at its own warp | `QOL.asi`, `PathStartsAtOnce=` | The path key as a binding (issue #26) | **built** (`QOL.asi`), bench |
 | [QOL-11](#qol-11-a-construction-ship-does-not-block-its-own-blueprint) | A construction ship does not block its own blueprint | `QOL.asi`, `RigIgnoresSelf=` | Own, allied ships making way (issues #52, #53) | **built** (`QOL.asi`), bench |
+| [QOL-13](#qol-13-the-tactical-camera-stops-short-of-the-poles) | The tactical camera stops short of straight above and below | `QOL.asi`, `TacticalTiltCap=` | Seen in game | **built** (`QOL.asi`), not yet seen in game |
 
 ## Settings live
 
@@ -82,6 +83,7 @@ patch that is in but switched off.
 | `WarpDistance` | live | `warp_pre` already read the distance; 0 does what stock's Alt block did |
 | `PathStartsAtOnce` | live | the three calls stay re-pointed; at 0 a point sends nothing and the release sends as stock |
 | `RigIgnoresSelf` | live | the first stub sets what the check ignores to the rig, or to nothing at 0 (stock's own argument) |
+| `TacticalTiltCap` | live | `tilt_clamp` tests the flag and gives the pitch back unchanged at 0 |
 | `MaxSelection` | restart | the selection array is moved at start; a bigger or smaller one is never re-applied |
 
 `PayOnQueue`, the one row the players must agree on, is `QOLRules.asi`'s, in
@@ -114,6 +116,7 @@ the build's own variables (`_a2f_qol_<id>`), filled at start-up.
 | `qol.warp` | `WarpDistance` | the Alt block (`patch`) and its continue point, the warp globals and functions | moves as stock |
 | `qol.move_paths` | `PathStartsAtOnce` | `mAddPathPoint`'s two calls in `mNormalModeRightClick` and `QueueCommand`'s in `mProcessWaypoints` (`call`), those two functions, the craft process's command, path and point fields, the action's no-order flag, the order's packet limit | paths sent on release, as stock |
 | `qol.rig_self` | `RigIgnoresSelf` | two patches in `ConstructionRig::GetAction` (`patch`, each with two continue points as `label`) and the two vtable slots the stubs call | the ghost as stock |
+| `qol.tactical_tilt` | `TacticalTiltCap` | the wrap's `fcom` in `TacticalCamera::Scroll` (`patch`, 28 bytes checked, to the wrap's first `fadd`), the 0.0 it compares with and the 2 pi it wraps by (`global`) | the camera turns over, as stock |
 | `qol.script_input` | none (always on) | `ScriptInputCallbacks::AlwaysSimulate` at its entry (`patch`, its whole body as the check) and the callback's field | the editor after a scripted mission crashes, as stock |
 | `qol.astar_path` | none (always on) | the path walk in `A_Star_Search::Plan_Path` (`patch`), its found-path and no-path returns (`label`), `linked_list::Add_Data` (`fn`), the search's path list, start and goal fields and `Get_From`'s vtable slot | a looping path chain runs the game out of memory, as stock |
 
@@ -1036,6 +1039,34 @@ the check ignores that one. The palette sends one BUILD per selected rig, so wit
 several selected the others still count as blockers in the ghost: step 2 deals with it.
 
 **Seen on the bench:** `testbench/scenarios/qol-rig-ignores-self.md`.
+
+## QOL-13: The tactical camera stops short of the poles
+
+*`QOL.asi`, stock-compatible. Built: `TacticalTiltCap=` in `QOL.ini`, default 1; hook
+`qol.tactical_tilt`, `tilt.c`. Not yet seen in game.*
+
+**Problem.** In the tactical view (Caps Lock), a long drag up or down with the right button
+carries the camera over straight above (or below) the point it turns about, and it comes
+out upside down: the scroll keys and the drag then work backwards.
+
+**The engine.** `TacticalCamera::Scroll` (`0x4e4cb0`, vtable `+0x3c`; `mCheckCameraPan`'s
+tactical branch and the right-drag call it) adds `CINEMATIC_ROTATION_COEFFECIENT` (0.035,
+`RTS_CFG.h`) times the drag to the yaw (`+0xd8`) and the pitch (`+0xdc`), then wraps the
+pitch into [0, 2 pi) by adding or taking 2 pi; nothing else bounds it. The pitch is
+an elevation: `UpdateCamera`'s up vector is (sin p sin y, cos p, sin p cos y), world up at
+0 (level with the map's plane) and upside down past +-pi/2, straight above or below.
+`ResetToDefault` sets a negative pitch (a global times -0.55): above the plane is negative.
+A first version kept the pitch between multiples of pi, which stopped the camera at the
+plane and still let it roll over the top (seen in game, 2026-11-28).
+
+**How `QOL.asi` does it.** The wrap's first `fcom dword [0.0]` (at `0x4e4cd7`, st(0) the new
+pitch and the only value on the x87 stack, ecx the camera) becomes `call tilt_stub; nop`.
+`tilt_clamp` takes the new pitch to (-pi, pi], by the wrap's own 2 pi (`0x6b2030`), and keeps it within pi/2 less 0.05 rad (about
+87 degrees) of level, above and below the plane, and the stub then does the `fcom` itself, so
+stock's wrap runs on the clamped value (a negative one comes back into [0, 2 pi)). A camera
+that is already over (stock, before the plugin) comes back upright at the nearest limit.
+
+**Multiplayer.** Only this player's camera; `RTS_CFG.h` stays stock.
 
 ## A script's input monitor (a crash fix, hook `qol.script_input`)
 

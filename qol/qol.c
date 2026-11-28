@@ -264,6 +264,7 @@ static void logline(const char *s)
 }
 
 #include "rebind.c"
+#include "tilt.c"
 #include "bar.c"
 
 /* ---- the pan-speed hook ----------------------------------------------- */
@@ -1381,6 +1382,15 @@ __declspec(dllexport) void __cdecl QOL_SettingsChanged(void)
 
     if (bar_read_keys(0)) changed(m, &n, "Keys", "(the grid's keys)");
 
+    on = a2_set_int(&g_ini, QOL_ROW_TACTICALTILTCAP) != 0;
+    if (on != g_tiltOn) {
+        g_tiltOn = on && g_tiltOk;
+        changed(m, &n, "TacticalTiltCap", on ? "1" : "0");
+        if (!g_tiltOk) {
+             gate("TacticalTiltCap", 0, 0);
+        }
+    }
+
     a2_set_str(&g_ini, QOL_ROW_WARPDISTANCE, val, sizeof val);
     f = s_parse(val);
     if (f < 0.0f) f = 0.0f;
@@ -1420,6 +1430,7 @@ static void startup(void)
     g_rdyPaths = a2e_ready(QOL_H_MOVE_PATHS);
     g_rdyRig = a2e_ready(QOL_H_RIG_SELF);
     g_rdyScript = a2e_ready(QOL_H_SCRIPT_INPUT);
+    g_rdyTilt = a2e_ready(QOL_H_TACTICAL_TILT);
     g_scriptOk = patch_script();
     b[0] = 0;
     s_cat(b, "--- QOL script input monitor: ");
@@ -1549,6 +1560,31 @@ static void startup(void)
     }
     logline(b);
     if (!g_rigSelf) gate("RigIgnoresSelf", 0, g_rigOk);
+
+    g_tiltOk = patch_tilt();
+    b[0] = 0;
+    s_cat(b, "--- QOL TacticalTiltCap=");
+    if (a2_set_int(&g_ini, QOL_ROW_TACTICALTILTCAP)) {
+        s_cat(b, "1");
+
+        if (g_tiltOk){ 
+            g_tiltOn = 1;
+        }
+
+        if (g_tiltOk){
+            s_cat(b, "  -> the tactical camera stops short of straight above and below, patched");
+        }
+        else {
+            not_patched(b, QOL_H_TACTICAL_TILT);
+        }
+    } else {
+        s_cat(b, "0  (the tactical camera may turn over, as in stock)");
+    }
+
+    logline(b);
+    if (!g_tiltOn){
+        gate("TacticalTiltCap", 0, g_tiltOk);
+    } 
 
     k = (int)a2_set_int(&g_ini, QOL_ROW_MAXSELECTION);
     b[0] = 0;
