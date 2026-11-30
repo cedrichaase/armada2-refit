@@ -14,10 +14,12 @@
 //! | +0x198 | the hidden combo box | `Send`, which forwards every message to it |
 //! | +0x1b4 | the pull-down opens downwards (else upwards) | `Send` |
 //!
-//! The pull-down's items follow the button's own row: opening downwards item `i` is the
-//! `i+1`th row of `h` below the rectangle's top (`InDropDownArea` takes the first `h`
-//! as the button itself); opening upwards it is the `i`th from the top, and the last
-//! `h` is the button.
+//! The pull-down's items count away from the button's own row: opening downwards item
+//! `i` is the `i+1`th row of `h` below the rectangle's top (`InDropDownArea` takes the
+//! first `h` as the button itself); opening upwards it is the `i+1`th row of `h` above
+//! the rectangle's bottom, the last `h` being the button, so item 0 is nearest the
+//! button and the list reads bottom to top (`SetButtonMode` takes the item as
+//! (bottom - y - h) / h, `DrawPulldown` steps up by `h`).
 use crate::rt::win::*;
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -93,8 +95,9 @@ pub fn item_point(obj: usize, i: i32) -> Option<(i32, i32)> {
     if i < 0 || i >= count || !(4..=64).contains(&h) {
         return None;
     }
-    let (l, t, r, _b) = (rd::<i32>(obj + off_pull()), rd::<i32>(obj + off_pull() + 4), rd::<i32>(obj + off_pull() + 8), rd::<i32>(obj + off_pull() + 12));
+    let (l, t, r, b) = (rd::<i32>(obj + off_pull()), rd::<i32>(obj + off_pull() + 4), rd::<i32>(obj + off_pull() + 8), rd::<i32>(obj + off_pull() + 12));
     let down = rd::<u8>(obj + off_down()) != 0;
-    let row = if down { i + 1 } else { i };
-    Some(((l + r) / 2, t + row * h + h / 2))
+    // Both count from the button: down from the top, up from the bottom (#162).
+    let y = if down { t + (i + 1) * h + h / 2 } else { b - (i + 1) * h - h / 2 };
+    Some(((l + r) / 2, y))
 }

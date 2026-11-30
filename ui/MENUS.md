@@ -761,10 +761,13 @@ Instant Action's setup and every multiplayer game's (`do_multiplayerSetup`).
   button (its rectangle, shown, enabled) and its items and choice from the hidden combo
   box (`CB_GETLBTEXT`, `CB_GETCURSEL`). Our drop-down shows them; a choice is the two
   clicks a player would give: on the stock button, which opens the pull-down, and on
-  the item in it. The pull-down's rows are `h` (+0x17c) tall from the top of its
-  rectangle (+0x180); opening downwards, the first row is the button itself, so item
-  `i` is row `i + 1`; opening upwards, item `i` is row `i` and the last row is the
-  button (`InDropDownArea` tests the same bands). Sending the hidden combo box
+  the item in it. The pull-down's rows are `h` (+0x17c) tall and count away from the
+  button: opening downwards, the first row of its rectangle (+0x180) is the button
+  itself, so item `i` is row `i + 1` from the top; opening upwards (the last rows of
+  Game Setup, slots 7 and 8), the last row is the button and item `i` is row `i + 1`
+  from the **bottom**, so item 0 sits just above the button (`SetButtonMode` reads the
+  item as (bottom − y − h) / h; `InDropDownArea` tests the same bands). Counting an
+  upward list from the top picked the items in reverse (#162). Sending the hidden combo box
   `CB_SETCURSEL` instead would change what is shown without the screen's handler.
 - **Colours** are the stock swatches, cropped from the mirror, left of each row and in
   the palette under the table, and clicked where they are: a click on a row's swatch
