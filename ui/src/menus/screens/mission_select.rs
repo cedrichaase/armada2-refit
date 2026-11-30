@@ -31,6 +31,20 @@ pub fn draw(ui: &mut Ui, s: &Screen) -> bool {
     let title = kit::labels(s).into_iter().find(|c| c.visible && !c.text.is_empty()).map_or("Select Mission", |c| c.text.as_str());
     let names: alloc::vec::Vec<&str> = rows.iter().map(|c| c.text.as_str()).collect();
     let foot_entries = [(foot[0].text.as_str(), foot[0].enabled), (foot[1].text.as_str(), foot[1].enabled)];
+    // The stock list opens with no mission chosen, and its O.K. then ends the dialog as
+    // Cancel does, while Enter (the dialog's IDOK) starts the first mission whatever is
+    // chosen. A list of one open mission reads as "start this mission?", so its O.K. was
+    // a dead click (#178). Choose the furthest open mission once, by a click on its stock
+    // row as a player's own pick is, so O.K. and Enter both start it.
+    if s.top {
+        let sel = unsafe { &mut *core::ptr::addr_of_mut!(SEL) }.of(s.slot.hwnd);
+        if sel.0.is_none() {
+            if let Some(i) = rows.iter().rposition(|c| c.enabled) {
+                sel.0 = Some(i);
+                s.click_control(rows[i]);
+            }
+        }
+    }
     let out = mission_list(ui, s.slot.hwnd, title, &names, foot_entries, s.top);
     if let Some(i) = out.picked {
         s.click_control(rows[i]);
