@@ -469,19 +469,38 @@ impl Ini {
     pub fn float(&self, sec: &str, key: &str, def: f32) -> f32 {
         self.string(sec, key).and_then(|s| parse_f32(&s)).unwrap_or(def)
     }
+    /// A list of numbers (`a2ini::floats`: commas or spaces, brackets allowed). A token
+    /// that is not a number, or one past the `N` read, is logged once per key and value,
+    /// with the value used in its place.
     pub fn floats<const N: usize>(&self, sec: &str, key: &str, def: [f32; N]) -> [f32; N] {
-        match self.string(sec, key) {
-            None => def,
-            Some(s) => {
-                let mut out = def;
-                for (i, part) in s.split([',', ' ', '\t']).filter(|p| !p.is_empty()).take(N).enumerate() {
-                    if let Some(v) = parse_f32(part) {
-                        out[i] = v;
-                    }
-                }
-                out
-            }
+        let Some(s) = self.string(sec, key) else { return def };
+        let f = a2ini::floats(&s, def);
+        if !f.bad.is_empty() || f.extra > 0 {
+            self.note_floats(sec, key, &s, &f);
         }
+        f.values
+    }
+    fn note_floats<const N: usize>(&self, sec: &str, key: &str, s: &str, f: &a2ini::Floats<'_, N>) {
+        static mut SAID: Vec<String> = Vec::new();
+        let id = sfmt!("{}|{}|{}|{}", self.name, sec, key, s);
+        #[allow(static_mut_refs)]
+        let said = unsafe { &mut SAID };
+        if said.iter().any(|x| *x == id) {
+            return;
+        }
+        said.push(id);
+        let mut m = sfmt!("ini: {} [{}] {}={}:", self.name, sec, key, s);
+        for &(i, tok) in &f.bad {
+            m.push_str(&sfmt!(" '{}' is not a number, place {} keeps {};", tok, i + 1, f.values[i]));
+        }
+        if f.extra > 0 {
+            m.push_str(&sfmt!(" {} more than the {} read, ignored;", f.extra, N));
+        }
+        m.push_str(" in use: ");
+        for (i, v) in f.values.iter().enumerate() {
+            m.push_str(&sfmt!("{}{}", if i > 0 { ", " } else { "" }, v));
+        }
+        log_str(&m);
     }
     /// The file's own sections, never the overlay's.
     pub fn sections(&self) -> Vec<String> {
