@@ -265,6 +265,7 @@ static void logline(const char *s)
 
 #include "rebind.c"
 #include "tilt.c"
+#include "zoom.c"
 #include "bar.c"
 
 /* ---- the pan-speed hook ----------------------------------------------- */
@@ -1382,6 +1383,20 @@ __declspec(dllexport) void __cdecl QOL_SettingsChanged(void)
 
     if (bar_read_keys(0)) changed(m, &n, "Keys", "(the grid's keys)");
 
+    a2_set_str(&g_ini, QOL_ROW_MAXZOOMHEIGHT, val, sizeof val);
+    f = zoom_value(val, &ok);
+    if (f != g_zoomMax) {
+        g_zoomMax = f;
+        apply_zoom();
+        changed(m, &n, "MaxZoomHeight", val);
+        if (g_zoomOk && g_zoomSet) {
+            s_cat(m, " (height ");
+            s_num(m, f_round(*(volatile float *)a2s_qol_overview_max));
+            s_cat(m, ")");
+        }
+        if (!g_zoomOk) gate("MaxZoomHeight", 0, 0);
+    }
+
     on = a2_set_int(&g_ini, QOL_ROW_TACTICALTILTCAP) != 0;
     if (on != g_tiltOn) {
         g_tiltOn = on && g_tiltOk;
@@ -1431,6 +1446,7 @@ static void startup(void)
     g_rdyRig = a2e_ready(QOL_H_RIG_SELF);
     g_rdyScript = a2e_ready(QOL_H_SCRIPT_INPUT);
     g_rdyTilt = a2e_ready(QOL_H_TACTICAL_TILT);
+    g_rdyZoom = a2e_ready(QOL_H_MAX_ZOOM);
     g_scriptOk = patch_script();
     b[0] = 0;
     s_cat(b, "--- QOL script input monitor: ");
@@ -1463,6 +1479,27 @@ static void startup(void)
     }
     logline(b);
     if (f == 1.0f) gate("PanSpeed", 0, g_panOk);
+
+    a2_set_str(&g_ini, QOL_ROW_MAXZOOMHEIGHT, val, sizeof val);
+    g_zoomMax = zoom_value(val, &ok);
+    g_zoomOk = patch_zoom();
+    if (g_zoomOk && !g_zoomSet) {       /* a parse before this patch: its value is the file's */
+        g_zoomOrig = *(volatile float *)a2s_qol_overview_max;
+        g_zoomSet = 1;
+        apply_zoom();
+    }
+    b[0] = 0;
+    s_cat(b, "--- QOL MaxZoomHeight=");
+    s_cat(b, val);
+    if (g_zoomMax <= 0.0f) {
+        s_cat(b, "  (0: RTS_CFG.h's zoom-out limit)");
+    } else {
+        s_cat(b, "  -> ");
+        s_num(b, f_round(g_zoomMax));
+        if (g_zoomOk) s_cat(b, ", patched"); else not_patched(b, QOL_H_MAX_ZOOM);
+    }
+    logline(b);
+    if (g_zoomMax <= 0.0f) gate("MaxZoomHeight", 0, g_zoomOk);
 
     b[0] = 0;
     s_cat(b, "--- QOL ShiftAddsToGroup=");

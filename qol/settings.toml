@@ -119,3 +119,17 @@ scope = "local"
 tab = "gameplay"
 label = "Tactical camera stops at top/bottom"
 help = "In the tactical view, dragging the camera up or down stops just short of straight above or below, so it never turns upside down. Off: stock."
+
+[[row]]
+name = "maxzoomheight"
+section = "QOL"
+key = "MaxZoomHeight"
+kind = "enum"
+default = "0"
+values = ["0", "3000", "4000", "5000", "6500", "8000"]
+labels = ["Stock", "3000", "4000", "5000", "6500", "8000"]
+apply = "live"
+scope = "local"
+tab = "gameplay"
+label = "Camera zoom-out limit"
+help = "How high the camera can zoom out over the map. Stock stops at 2200 (RTS_CFG.h's OVERVIEW_MAX_HEIGHT); the file stays stock, so network games still accept you. Only your view changes."
