@@ -47,6 +47,10 @@ rows = ["QOL.BarKeys"]
 doc = "The construction ship does not block its own blueprint: the ghost's check ignores the rig"
 rows = ["QOL.RigIgnoresSelf"]
 
+[hook.tactical_tilt]
+doc = "The tactical camera's pitch kept between two poles: a drag no longer turns the view over"
+rows = ["QOL.TacticalTiltCap"]
+
 [hook.script_input]
 doc = "A script's input monitor called only while set: the editor after a scripted mission no longer calls a cleared one"
 
@@ -2110,3 +2114,33 @@ struct = "A_Star_Node vtable (Get_From)"
 offset = 0x2c
 type = "ptr"
 used_by = ["astar_path"]
+
+# ---- tactical_tilt: the tactical camera stops short of the poles (qol/README.md, "QOL-13") ----
+# TacticalCamera::Scroll adds CINEMATIC_ROTATION_COEFFECIENT times the drag to the yaw (+0xd8)
+# and the pitch (+0xdc), then wraps the pitch into [0, 2 pi). The 28 bytes from the pitch's
+# `fmul [ebp+0xc]` to the wrap's first `fadd dword [2 pi]` are checked (so the 2 pi below is
+# the one the wrap uses); the wrap's `fcom dword [0.0]` (offset 9) becomes `call tilt_stub; nop`.
+[[sym]]
+id = "tilt_site"
+symbol = "TacticalCamera::Scroll"
+kind = "patch"
+addr = 0x4e4cce
+check = "d8 4d 0c d8 81 dc 00 00 00 d8 15 5c e1 6a 00 df e0 f6 c4 01 74 13 d8 05 30 20 6b 00"
+in = "TacticalCamera::Scroll"
+used_by = ["tactical_tilt"]
+
+# the 0.0 the fcom compares with (a constant of .rdata)
+[[sym]]
+id = "tilt_zero"
+symbol = "__real@4@00000000000000000000"
+kind = "global"
+addr = 0x6ae15c
+used_by = ["tactical_tilt"]
+
+# the 2 pi the wrap adds and takes (a constant of .rdata); the clamp turns by the same value
+[[sym]]
+id = "tilt_two_pi"
+symbol = "__real@4@4001c90fdb0000000000"
+kind = "global"
+addr = 0x6b2030
+used_by = ["tactical_tilt"]
