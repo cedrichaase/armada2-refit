@@ -61,6 +61,7 @@ Status values: **idea** (not investigated), **scoped** (approach known, nothing 
 | [QOL-10](#qol-10-move-queues) | Move queues: points appended with Tab, flown at once, each leg at its own warp | `QOL.asi`, `PathStartsAtOnce=` | The path key as a binding (issue #26) | **built** (`QOL.asi`), bench |
 | [QOL-11](#qol-11-a-construction-ship-does-not-block-its-own-blueprint) | A construction ship does not block its own blueprint | `QOL.asi`, `RigIgnoresSelf=` | Own, allied ships making way (issues #52, #53) | **built** (`QOL.asi`), bench |
 | [QOL-13](#qol-13-the-tactical-camera-stops-short-of-the-poles) | The tactical camera stops short of straight above and below | `QOL.asi`, `TacticalTiltCap=` | Seen in game | **built** (`QOL.asi`), not yet seen in game |
+| [QOL-14](#qol-14-the-camera-zooms-out-further) | The camera zooms out further | `QOL.asi`, `MaxZoomHeight=` | A change on the Refit screen, seen in game | **done** (`QOL.asi`) |
 
 ## Settings live
 
@@ -78,6 +79,7 @@ patch that is in but switched off.
 | Key | Apply | How it flips |
 |---|---|---|
 | `PanSpeed` | live | the stub keeps the value `RTS_CFG.h` gave (`g_panOrig`) next to the factor; a change stores `orig x factor` again. 1 is a factor of 1: the store is unchanged |
+| `MaxZoomHeight` | live | the stub keeps the value `RTS_CFG.h` gave (`g_zoomOrig`); a change stores the new height, or that value again for 0 |
 | `ShiftAddsToGroup` | live | `group_stub` tests the flag; the one byte that moves Shift's old meaning to Alt is written back or forth |
 | `StationGroups` | live | every station hook tests the flag (`sel_pre`, `bind_pre`, `producer_group`, `one_kind`, `focus_stub`) and takes the stock path when it is 0. Groups that already hold stations keep them |
 | `WarpDistance` | live | `warp_pre` already read the distance; 0 does what stock's Alt block did |
@@ -117,6 +119,7 @@ the build's own variables (`_a2f_qol_<id>`), filled at start-up.
 | `qol.move_paths` | `PathStartsAtOnce` | `mAddPathPoint`'s two calls in `mNormalModeRightClick` and `QueueCommand`'s in `mProcessWaypoints` (`call`), those two functions, the craft process's command, path and point fields, the action's no-order flag, the order's packet limit | paths sent on release, as stock |
 | `qol.rig_self` | `RigIgnoresSelf` | two patches in `ConstructionRig::GetAction` (`patch`, each with two continue points as `label`) and the two vtable slots the stubs call | the ghost as stock |
 | `qol.tactical_tilt` | `TacticalTiltCap` | the wrap's `fcom` in `TacticalCamera::Scroll` (`patch`, 28 bytes checked, to the wrap's first `fadd`), the 0.0 it compares with and the 2 pi it wraps by (`global`) | the camera turns over, as stock |
+| `qol.max_zoom` | `MaxZoomHeight` | the `fstp` of `OVERVIEW_MAX_HEIGHT` in `RTS_Configure` (`patch`, 25 bytes checked, as `qol.pan_speed`) and the variable (`global`) | the file's zoom-out limit, as stock |
 | `qol.script_input` | none (always on) | `ScriptInputCallbacks::AlwaysSimulate` at its entry (`patch`, its whole body as the check) and the callback's field | the editor after a scripted mission crashes, as stock |
 | `qol.astar_path` | none (always on) | the path walk in `A_Star_Search::Plan_Path` (`patch`), its found-path and no-path returns (`label`), `linked_list::Add_Data` (`fn`), the search's path list, start and goal fields and `Get_From`'s vtable slot | a looping path chain runs the game out of memory, as stock |
 
@@ -1204,3 +1207,44 @@ because it was measured beside Roots' own behaviour and found moot or blocked (P
   ship is ignored, the ghost is green, the click builds), but Roots' ghost is green over its
   own construction ship, and over other ships, with the key at 0 as well (`fo-qol-rig`,
   `fo-qol-rig-off`).
+
+## QOL-14: The camera zooms out further
+
+*Done (`QOL.asi`, `MaxZoomHeight=`, `zoom.c`). Seen in game 2026-12-02; the live change
+from the Refit screen is not yet seen.*
+
+The RTS camera stops zooming out at `OVERVIEW_MAX_HEIGHT`, 2200 in a stock `RTS_CFG.h`
+(1.0 had 1500). On a large map that is well short of the whole map, and render3d's
+`[View] Distance` (QOL-9) already draws far past it. Raising the value in the file works, but
+the file is CRC-checked in network games (PanSpeed, above), so the height is set in memory.
+
+`MaxZoomHeight=0` (the default) keeps the file's value; 1000 to 20000 sets the height. It is
+live: a change on the Refit screen takes effect at the next zoom step. Only this player's view
+changes. The raised height also changes what a zoom *level* means (0 is
+`OVERVIEW_MIN_HEIGHT`, 1 is the limit), so a testbench scene's `Zoom=` frames a different
+view with it set; the scenarios run with the default.
+
+### Hook (`qol.max_zoom`)
+
+- `RTS_Configure` stores the parsed value with one `fstp dword [0x709a1c]` at 0x4916b6, the
+  shape of PanSpeed's store at 0x491777. Those six bytes become `call zoom_stub; nop`; the
+  stub keeps the file's value and stores the height in force. A second parse stores it again.
+- The readers are `ParabolicCamera::Zoom` (0x4dfbd0) and `ParabolicCamera::SetZoomLevel`
+  (0x4dfcc0), on every step; nothing the simulation reads uses the value.
+
+### Seen
+
+2026-12-02, GOG 1.1 with Refit, quick-start `mp04assault`, a stock `RTS_CFG.h` (2200) unless
+named; the camera zoomed fully out with the wheel, then the limit and the camera's height read
+from the game (`OVERVIEW_MAX_HEIGHT`, `gParabolicCamera` +0x54):
+
+| Build | `MaxZoomHeight` | `RTS_CFG.h` | Limit | Height zoomed out |
+|---|---|---|---|---|
+| without QOL-14 | none | stock | 2200 | 2200 |
+| QOL-14 | 5000 | stock | 5000 | 5000 |
+| QOL-14 | 0 | stock | 2200 | 2200 |
+| without QOL-14 | none | edited to 5000 | 5000 | 5000 |
+
+The file stayed byte-for-byte stock in the QOL-14 runs. The zoomed-out view at 5000 matches the
+edited file's (mean difference in the map area 1.7 of 255, against 13.4 between 2200 and 5000).
+

@@ -244,6 +244,8 @@
 #define QOL_S_TILT_SITE 238
 #define QOL_S_TILT_ZERO 239
 #define QOL_S_TILT_TWO_PI 240
+#define QOL_S_ZOOM_SITE 241
+#define QOL_S_OVERVIEW_MAX 242
 #define QOL_H_PAN_SPEED 0
 #define QOL_H_SHIFT_GROUP 1
 #define QOL_H_SELECTION 2
@@ -255,8 +257,9 @@
 #define QOL_H_REBIND 8
 #define QOL_H_RIG_SELF 9
 #define QOL_H_TACTICAL_TILT 10
-#define QOL_H_SCRIPT_INPUT 11
-#define QOL_H_ASTAR_PATH 12
+#define QOL_H_MAX_ZOOM 11
+#define QOL_H_SCRIPT_INPUT 12
+#define QOL_H_ASTAR_PATH 13
 
 A2E_U32 a2s_qol_pan_site __attribute__((used));
 A2E_U32 a2s_qol_fastscroll __attribute__((used));
@@ -413,6 +416,8 @@ A2E_U32 a2s_qol_as_add_data __attribute__((used));
 A2E_U32 a2s_qol_tilt_site __attribute__((used));
 A2E_U32 a2s_qol_tilt_zero __attribute__((used));
 A2E_U32 a2s_qol_tilt_two_pi __attribute__((used));
+A2E_U32 a2s_qol_zoom_site __attribute__((used));
+A2E_U32 a2s_qol_overview_max __attribute__((used));
 A2E_U32 a2f_qol_ov_count __attribute__((used)) = (A2E_U32)0xb8;
 A2E_U32 a2f_qol_ov_sel __attribute__((used)) = (A2E_U32)0xbc;
 A2E_U32 a2f_qol_ov_shipgrp __attribute__((used)) = (A2E_U32)0x14c;
@@ -742,6 +747,8 @@ static A2E_U32 *const qol_vars[] = {
     &a2s_qol_tilt_site,
     &a2s_qol_tilt_zero,
     &a2s_qol_tilt_two_pi,
+    &a2s_qol_zoom_site,
+    &a2s_qol_overview_max,
 };
 
 static const A2ESymDef qol_syms[] = {
@@ -986,6 +993,8 @@ static const A2ESymDef qol_syms[] = {
     {"tilt_site", "TacticalCamera::Scroll", 5},
     {"tilt_zero", "__real@4@00000000000000000000", 8},
     {"tilt_two_pi", "__real@4@4001c90fdb0000000000", 8},
+    {"zoom_site", "RTS_Configure", 5},
+    {"overview_max", "OVERVIEW_MAX_HEIGHT", 8},
 };
 static const char *const qol_h0_rows[] = {"QOL.PanSpeed", 0};
 static const A2E_U16 qol_h0_syms[] = {0, 1, 0};
@@ -1009,10 +1018,12 @@ static const char *const qol_h9_rows[] = {"QOL.RigIgnoresSelf", 0};
 static const A2E_U16 qol_h9_syms[] = {210, 211, 212, 213, 214, 215, 0};
 static const char *const qol_h10_rows[] = {"QOL.TacticalTiltCap", 0};
 static const A2E_U16 qol_h10_syms[] = {238, 239, 240, 0};
-static const char *const qol_h11_rows[] = {0};
-static const A2E_U16 qol_h11_syms[] = {216, 217, 0};
+static const char *const qol_h11_rows[] = {"QOL.MaxZoomHeight", 0};
+static const A2E_U16 qol_h11_syms[] = {241, 242, 0};
 static const char *const qol_h12_rows[] = {0};
-static const A2E_U16 qol_h12_syms[] = {230, 231, 232, 233, 234, 235, 236, 237, 0};
+static const A2E_U16 qol_h12_syms[] = {216, 217, 0};
+static const char *const qol_h13_rows[] = {0};
+static const A2E_U16 qol_h13_syms[] = {230, 231, 232, 233, 234, 235, 236, 237, 0};
 static const A2EHookDef qol_hooks[] = {
     {"qol.pan_speed", 0, qol_h0_rows, 1, qol_h0_syms, 2},
     {"qol.shift_group", 0, qol_h1_rows, 1, qol_h1_syms, 10},
@@ -1025,8 +1036,9 @@ static const A2EHookDef qol_hooks[] = {
     {"qol.rebind", 0, qol_h8_rows, 1, qol_h8_syms, 12},
     {"qol.rig_self", 0, qol_h9_rows, 1, qol_h9_syms, 6},
     {"qol.tactical_tilt", 0, qol_h10_rows, 1, qol_h10_syms, 3},
-    {"qol.script_input", 0, qol_h11_rows, 0, qol_h11_syms, 2},
-    {"qol.astar_path", 0, qol_h12_rows, 0, qol_h12_syms, 8},
+    {"qol.max_zoom", 0, qol_h11_rows, 1, qol_h11_syms, 2},
+    {"qol.script_input", 0, qol_h12_rows, 0, qol_h12_syms, 2},
+    {"qol.astar_path", 0, qol_h13_rows, 0, qol_h13_syms, 8},
 };
 static const A2E_U8 qol_b0_c0[] = {0x68, 0xcc, 0xd7, 0x6f, 0x00, 0xe8, 0x00, 0x6c, 0x1c, 0x00, 0x8b, 0x45, 0xf0, 0x85, 0xc0, 0x75, 0x08, 0xd9, 0x1d, 0xb4, 0xfb, 0x70, 0x00, 0xeb, 0x02};
 static const A2E_U8 qol_b0_c2[] = {0x8b, 0x15, 0x3c, 0x13, 0x76, 0x00, 0x83, 0x3a, 0x00, 0x74, 0x1c, 0xa1, 0x40, 0x13, 0x76, 0x00};
@@ -1139,6 +1151,7 @@ static const A2E_U8 qol_b0_c231[] = {0x5f, 0x5e, 0xb8, 0x02, 0x00, 0x00, 0x00, 0
 static const A2E_U8 qol_b0_c232[] = {0x5f, 0x5e, 0xb8, 0x01, 0x00, 0x00, 0x00, 0x5b, 0x8b, 0xe5, 0x5d, 0xc2, 0x0c, 0x00};
 static const A2E_U8 qol_b0_c233[] = {0x55, 0x8b, 0xec, 0x6a, 0xff, 0x68};
 static const A2E_U8 qol_b0_c238[] = {0xd8, 0x4d, 0x0c, 0xd8, 0x81, 0xdc, 0x00, 0x00, 0x00, 0xd8, 0x15, 0x5c, 0xe1, 0x6a, 0x00, 0xdf, 0xe0, 0xf6, 0xc4, 0x01, 0x74, 0x13, 0xd8, 0x05, 0x30, 0x20, 0x6b, 0x00};
+static const A2E_U8 qol_b0_c241[] = {0x68, 0x4c, 0xd7, 0x6f, 0x00, 0xe8, 0xc1, 0x6c, 0x1c, 0x00, 0x8b, 0x45, 0xf0, 0x85, 0xc0, 0x75, 0x08, 0xd9, 0x1d, 0x1c, 0x9a, 0x70, 0x00, 0xeb, 0x02};
 static const A2EEntry qol_b0_entries[] = {
     {1, 0, 0xffff, 0xffff, 0, 0, 25, 0x491766, 0x0, 0, qol_b0_c0, 0, ""}, /* pan_site */
     {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x70fbb4, 0x0, 0, 0, 0, ""}, /* fastscroll */
@@ -1381,6 +1394,8 @@ static const A2EEntry qol_b0_entries[] = {
     {1, 0, 0xffff, 0xffff, 0, 0, 28, 0x4e4cce, 0x0, 0, qol_b0_c238, 0, ""}, /* tilt_site */
     {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x6ae15c, 0x0, 0, 0, 0, ""}, /* tilt_zero */
     {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x6b2030, 0x0, 0, 0, 0, ""}, /* tilt_two_pi */
+    {1, 0, 0xffff, 0xffff, 0, 0, 25, 0x4916a5, 0x0, 0, qol_b0_c241, 0, ""}, /* zoom_site */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x709a1c, 0x0, 0, 0, 0, ""}, /* overview_max */
 };
 static const A2EBlock qol_b0_blocked[] = {
     {0xffff, 0, 0, 0}
@@ -1504,6 +1519,7 @@ static const A2E_U8 qol_b1_c231[] = {0x5f, 0x5e, 0xb8, 0x02, 0x00, 0x00, 0x00, 0
 static const A2E_U8 qol_b1_c232[] = {0x5f, 0x5e, 0xb8, 0x01, 0x00, 0x00, 0x00, 0x5b, 0x8b, 0xe5, 0x5d, 0xc2, 0x0c, 0x00};
 static const A2E_U8 qol_b1_c233[] = {0x55, 0x8b, 0xec, 0x6a, 0xff, 0x68};
 static const A2E_U8 qol_b1_c238[] = {0xd8, 0x4d, 0x0c, 0xd8, 0x81, 0xdc, 0x00, 0x00, 0x00, 0xd8, 0x15, 0x5c, 0xe1, 0x6a, 0x00, 0xdf, 0xe0, 0xf6, 0xc4, 0x01, 0x74, 0x13, 0xd8, 0x05, 0x30, 0x20, 0x6b, 0x00};
+static const A2E_U8 qol_b1_c241[] = {0x68, 0x4c, 0xd7, 0x6f, 0x00, 0xe8, 0xc1, 0x6c, 0x1c, 0x00, 0x8b, 0x45, 0xf0, 0x85, 0xc0, 0x75, 0x08, 0xd9, 0x1d, 0x1c, 0x9a, 0x70, 0x00, 0xeb, 0x02};
 static const A2EEntry qol_b1_entries[] = {
     {1, 0, 0xffff, 0xffff, 0, 0, 25, 0x491766, 0x0, 0, qol_b1_c0, 0, ""}, /* pan_site */
     {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x70fbb4, 0x0, 0, 0, 0, ""}, /* fastscroll */
@@ -1746,11 +1762,14 @@ static const A2EEntry qol_b1_entries[] = {
     {1, 0, 0xffff, 0xffff, 0, 0, 28, 0x4e4cce, 0x0, 0, qol_b1_c238, 0, ""}, /* tilt_site */
     {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x6ae15c, 0x0, 0, 0, 0, ""}, /* tilt_zero */
     {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x6b2030, 0x0, 0, 0, 0, ""}, /* tilt_two_pi */
+    {1, 0, 0xffff, 0xffff, 0, 0, 25, 0x4916a5, 0x0, 0, qol_b1_c241, 0, ""}, /* zoom_site */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x709a1c, 0x0, 0, 0, 0, ""}, /* overview_max */
 };
 static const A2EBlock qol_b1_blocked[] = {
     {2, "cOverViewImp::mCheckGroupSelect", "is changed by fo-roots-5.0Z11 (not yet verified)", "Stands down: cOverViewImp::mCheckGroupSelect is changed by fo-roots-5.0Z11, not yet verified"},
     {3, "PopupPaletteImp::mQueueSpecialWeaponCommand", "is changed by fo-roots-5.0Z11 (not yet verified)", "Stands down: PopupPaletteImp::mQueueSpecialWeaponCommand is changed by fo-roots-5.0Z11, not yet verified"},
     {4, "Producer::FinishBuild", "is changed by fo-roots-5.0Z11 (not yet verified)", "Stands down: Producer::FinishBuild is changed by fo-roots-5.0Z11, not yet verified"},
+    {11, "RTS_Configure", "is changed by fo-roots-5.0Z11 (not yet verified)", "Stands down: RTS_Configure is changed by fo-roots-5.0Z11, not yet verified"},
     {0xffff, 0, 0, 0}
 };
 static const A2ECrc qol_b1_fcrc[] = {
@@ -1771,18 +1790,18 @@ static const A2EBlock qol_b1_blocked_mod[] = {
     {0xffff, 0, 0, 0}
 };
 static const A2EBuild qol_builds[] = {
-    {"gog-1.1", "armada2/gog-1.1", "Armada2.exe", 0x3c4c76bd, 0x3fa000, 0xa1a8a321, 0x400000, qol_b0_entries, qol_b0_blocked, 0, 241, qol_b0_fcrc, 0, qol_b0_mods, 0, qol_b0_blocked_mod, 0, 241},
-    {"fo-roots-5.0Z11", "armada2/fo-roots-5.0Z11", "ArmadaL.exe", 0x3c4c76bd, 0x405000, 0xca07c55a, 0x400000, qol_b1_entries, qol_b1_blocked, 3, 160, qol_b1_fcrc, 2, qol_b1_mods, 1, qol_b1_blocked_mod, 5, 31},
+    {"gog-1.1", "armada2/gog-1.1", "Armada2.exe", 0x3c4c76bd, 0x3fa000, 0xa1a8a321, 0x400000, qol_b0_entries, qol_b0_blocked, 0, 243, qol_b0_fcrc, 0, qol_b0_mods, 0, qol_b0_blocked_mod, 0, 243},
+    {"fo-roots-5.0Z11", "armada2/fo-roots-5.0Z11", "ArmadaL.exe", 0x3c4c76bd, 0x405000, 0xca07c55a, 0x400000, qol_b1_entries, qol_b1_blocked, 4, 160, qol_b1_fcrc, 2, qol_b1_mods, 1, qol_b1_blocked_mod, 5, 31},
 };
 
-static A2E_U8 qol_hook_state[13];
-static A2E_U8 qol_sym_flags[241];
-static A2E_U32 qol_sym_addr[241];
-static char qol_notes[13][A2E_NOTE_MAX + 1];
+static A2E_U8 qol_hook_state[14];
+static A2E_U8 qol_sym_flags[243];
+static A2E_U32 qol_sym_addr[243];
+static char qol_notes[14][A2E_NOTE_MAX + 1];
 
 static const A2ETable QOL_ENGINE = {
     "armada2", "qol",
-    qol_syms, 241, qol_hooks, 13, qol_builds, 2, 0,
+    qol_syms, 243, qol_hooks, 14, qol_builds, 2, 0,
     qol_vars, qol_hook_state, qol_sym_flags, qol_sym_addr, qol_notes
 };
 

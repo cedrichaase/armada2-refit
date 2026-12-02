@@ -51,6 +51,10 @@ rows = ["QOL.RigIgnoresSelf"]
 doc = "The tactical camera's pitch kept between two poles: a drag no longer turns the view over"
 rows = ["QOL.TacticalTiltCap"]
 
+[hook.max_zoom]
+doc = "The RTS camera's zoom-out limit stored over the parsed OVERVIEW_MAX_HEIGHT"
+rows = ["QOL.MaxZoomHeight"]
+
 [hook.script_input]
 doc = "A script's input monitor called only while set: the editor after a scripted mission no longer calls a cleared one"
 
@@ -2144,3 +2148,24 @@ symbol = "__real@4@4001c90fdb0000000000"
 kind = "global"
 addr = 0x6b2030
 used_by = ["tactical_tilt"]
+
+# ---- max_zoom: the RTS camera's zoom-out limit, set in memory (qol/README.md, "QOL-14") ----
+# RTS_Configure stores OVERVIEW_MAX_HEIGHT with one `fstp dword [0x709a1c]` (offset 17 of the
+# 25 bytes checked: the key's name pushed, the lookup, its result tested), the shape of
+# pan_site; it becomes `call zoom_stub; nop`. ParabolicCamera::Zoom and SetZoomLevel read the
+# global on every step.
+[[sym]]
+id = "zoom_site"
+symbol = "RTS_Configure"
+kind = "patch"
+addr = 0x4916a5
+check = "68 4c d7 6f 00 e8 c1 6c 1c 00 8b 45 f0 85 c0 75 08 d9 1d 1c 9a 70 00 eb 02"
+in = "RTS_Configure"
+used_by = ["max_zoom"]
+
+[[sym]]
+id = "overview_max"
+symbol = "OVERVIEW_MAX_HEIGHT"
+kind = "global"
+addr = 0x709a1c
+used_by = ["max_zoom"]
