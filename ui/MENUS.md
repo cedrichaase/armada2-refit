@@ -944,7 +944,14 @@ shell theme and act only by clicking stock controls.
   two buttons lowest on the dialog are O.K. and Cancel, the rest are rows, top to bottom.
   A click on a row is a click on the stock row; **the stock rows do not show which one is
   chosen** (their mode stays 0, hover 1, held 2), so the highlight is ours, the row last
-  clicked. A double click is O.K.
+  clicked. A double click is O.K. **The stock list opens with no mission chosen, and its
+  two ways out disagree** (`MissionSelectDlgProc`): O.K.'s button-up ends the dialog as
+  Cancel does while no row has been clicked, and the `IDOK` command (Enter) ends it as O.K.
+  without looking, on the mission `WM_INITDIALOG` set (the first). A list of one open mission
+  (every new campaign) reads as "start this mission?", so O.K. was a dead click there (#178).
+  The spec therefore chooses the furthest open row once when the list opens, by a click on
+  that stock row, as a player's pick is; O.K. and Enter then start it, and another row can
+  still be picked.
 - **`saves.rs` (Load Game and Save Game).** The rows (`FileSelectButton`s, "name Mon day
   time", split by our code into name and date) as our list; Previous Menu, the action and
   Delete Game at the foot (Load and Delete are drawn off until a row is picked: the stock
