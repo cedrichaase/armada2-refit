@@ -34,7 +34,8 @@ a2test -- run Armada II headless and test it end to end
   a2test check SCENARIO...             parse only: show how each step would run
   a2test list                          scenarios in testbench/scenarios/
 
-  a2test session start [--res R] [--mod stock [--stock-shell embed]] [--install PATH]...
+  a2test session start [--res R] [--mod stock [--stock-shell embed | --original] [--dxcfg K=V]]
+                       [--install PATH]...
                        [--vnc] [--no-launch]
       --install PATH                   start from stock, then run PATH/install into the
                                        clone; repeat to stack checkouts (public, private)
@@ -59,6 +60,8 @@ a2test -- run Armada II headless and test it end to end
                                        A2TEST_SESSION=ID); without one, drive refuses
                                        when more than one session is active
   a2test drive shot [NAME]             print the screenshot's path
+  a2test drive video SECONDS [NAME] [--fps 30]
+                                       the output for SECONDS, lossless, into shots/video-NAME-*.mkv
   a2test drive click X Y [--design] [--button 3] [--double]
   a2test drive click-text "TEXT"
   a2test drive move X Y [--design]
@@ -462,6 +465,11 @@ def cmd_session(argv):
         ap.add_argument('--layers', metavar='A,B',
                         help='only these layers (layers.toml): ./install --only, into a clone from stock')
         ap.add_argument('--stock-shell', choices=['embed'], default=None)
+        ap.add_argument('--original', action='store_true',
+                        help='with --mod stock: the clone held to GOG\'s own manifest, nothing else in '
+                             'it (no ASI loader, no widescreen patch); README, "The unmodified original"')
+        ap.add_argument('--dxcfg', action='append', default=[], metavar='KEY=VALUE',
+                        help='with --mod stock: a key of the GOG wrapper\'s dxcfg.ini, e.g. display=application')
         ap.add_argument('--assets', choices=['none'], default=None,
                         help='none: install into the clone from an empty A2_DATA (no textures, plates, movies)')
         ap.add_argument('--mute', default='', metavar='CATS',
@@ -488,6 +496,12 @@ def cmd_session(argv):
             ap.error('--assets none goes with --mod refit')
         if a.stock_shell and a.mod != 'stock':
             ap.error('--stock-shell goes with --mod stock')
+        if (a.original or a.dxcfg) and a.mod != 'stock':
+            ap.error('--original and --dxcfg go with --mod stock')
+        if a.original and (a.stock_shell or stems):
+            ap.error('--original runs nothing of ours in the game: no --stock-shell, no --stems')
+        if any('=' not in kv for kv in a.dxcfg):
+            ap.error('--dxcfg takes KEY=VALUE')
         if (a.install or a.layers) and a.mod == 'stock':
             ap.error('--install and --layers build a refit state; they cannot go with --mod stock')
         res = config.parse_res(a.res)
@@ -508,6 +522,7 @@ def cmd_session(argv):
             s = Session.create(d, res, mod=a.mod, vnc=a.vnc, record=a.record, audio=a.audio, keep=a.keep,
                                label=a.label, installs=a.install, stock_shell=a.stock_shell,
                                assets=a.assets, mute=mute, stems=stems, clock=a.clock,
+                               original=a.original, dxcfg=a.dxcfg,
                                layers=[a.layers] if a.layers else None)
         except BaseException as e:
             if own:
@@ -637,6 +652,15 @@ def cmd_drive(argv):
         name = rest[0] if rest else 'shot'
         p = s.screenshot(name)
         log.shot(p, name)
+        print(p)
+    elif sub == 'video':
+        ap = argparse.ArgumentParser(prog='a2test drive video')
+        ap.add_argument('seconds', type=float)
+        ap.add_argument('name', nargs='?', default='video')
+        ap.add_argument('--fps', type=int, default=30)
+        a = ap.parse_args(rest)
+        p = s.video(a.seconds, a.name, a.fps)
+        log.action(f'video {a.seconds:g}s at {a.fps} fps: {p.name}')
         print(p)
     elif sub in ('click', 'move'):
         ap = argparse.ArgumentParser(prog=f'a2test drive {sub}')
