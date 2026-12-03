@@ -300,6 +300,13 @@ These folders are mounts of render3d's file system (`a2fmt::vfs`, the `LAYOUT` t
 and the mount says which folder of the game directory that is. In Armada II each is the
 folder of that name, so a recipe file goes where it always did.
 
+**A colour or a vector is a list of numbers**, separated by commas or spaces, with or
+without brackets: `Ambient=0.1, 0.1, 0.1`, `Ambient=0.1 0.1 0.1` and `Ambient=[0.1, 0.1, 0.1]`
+are the same. Each number sets one place, in order; a place with no number keeps the
+built-in default, so `Ambient=0.1` sets red alone. A token that is not a number keeps its
+place's default and is logged once (`ini: <file> [<section>] <key>=...: '<token>' is not a
+number`), as is a list longer than the key reads.
+
 A missing recipe means the engine's behaviour for that object, as a missing asset does.
 The format of each kind's keys is in the README, "Sky recipes", "world" and the other
 modules' sections; the shipped recipes in `render3d/content/` are the worked examples.

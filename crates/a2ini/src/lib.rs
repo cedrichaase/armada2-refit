@@ -344,3 +344,47 @@ pub fn from_latin1(b: &[u8]) -> String {
 pub fn to_latin1(s: &str) -> Vec<u8> {
     s.chars().map(|c| if (c as u32) < 256 { c as u8 } else { b'?' }).collect()
 }
+
+// ---- lists of numbers -----------------------------------------------------------------
+
+/// A list of numbers as a key holds one (`Ambient=0.1, 0.1, 0.1`), read by [`floats`].
+#[derive(Debug, PartialEq)]
+pub struct Floats<'a, const N: usize> {
+    /// The value at each place: the number written there, or the default.
+    pub values: [f32; N],
+    /// Places given a number.
+    pub read: usize,
+    /// Tokens within the first `N` that are not numbers, each with its place: their places keep the default.
+    pub bad: Vec<(usize, &'a str)>,
+    /// Tokens past the first `N`, not read.
+    pub extra: usize,
+}
+
+/// Reads a list of numbers: separated by commas, spaces or tabs, the whole optionally in
+/// brackets (`[0.1, 0.1, 0.1]` or `(0.1 0.1 0.1)`). The n-th token sets place n; a place
+/// with no token, or a token that is not a number (`0.1x`), keeps the default, and the
+/// token is reported in `bad`. A number may end in `f` (`0.5f`), as C writes it.
+pub fn floats<const N: usize>(s: &str, def: [f32; N]) -> Floats<'_, N> {
+    let mut s = s.trim();
+    if let Some(t) = s.strip_prefix(['[', '(']) {
+        s = t;
+    }
+    if let Some(t) = s.strip_suffix([']', ')']) {
+        s = t;
+    }
+    let mut out = Floats { values: def, read: 0, bad: Vec::new(), extra: 0 };
+    for (i, tok) in s.split([',', ' ', '\t']).filter(|p| !p.is_empty()).enumerate() {
+        if i >= N {
+            out.extra += 1;
+            continue;
+        }
+        match tok.trim_end_matches(['f', 'F']).parse::<f32>() {
+            Ok(v) => {
+                out.values[i] = v;
+                out.read += 1;
+            }
+            _ => out.bad.push((i, tok)),
+        }
+    }
+    out
+}
