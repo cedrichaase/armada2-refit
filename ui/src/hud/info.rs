@@ -555,7 +555,12 @@ fn single(ui: &mut Ui, s: &Single, builder: bool, tip: &mut Tip) -> R {
             let (hot, held, clicked) = ui.interact(id, r);
             let mut st = State::of(ui, id, hot, held);
             st.on = i == 0;
-            let c = theme::button_frame(ui, r, st);
+            let ink = theme::button_frame(ui, r, st);
+            // The wireframe in the theme's text colour, as the unit's own above, wherever
+            // the button's ink is dark (LCARS prints black on its lit buttons): the art
+            // is drawn lines over a dark opaque fill, so a dark tint made the queued
+            // unit a black silhouette (#179).
+            let c = if t.form == theme::Form::Lcars { t.text } else { ink };
             if let Some(w) = info::class_wire(class, info::drawn_whole(s.obj)) {
                 for &sp in w.sprites.iter().filter(|&&sp| sp != 0) {
                     sprite_in(ui, sp, r.inset(ui.u(5.0)), c);
