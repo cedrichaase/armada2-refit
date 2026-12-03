@@ -503,7 +503,7 @@ impl System {
     /// `world` (the transform the module draws it with, scale included), simulated once
     /// this frame. Call it every frame the instance exists; one not fed for a frame is
     /// gone, with its particles.
-    pub fn feed(&mut self, key: usize, sod: &str, world: &M34, now: f32, eye: V3) {
+    pub fn feed(&mut self, key: usize, sod: &str, world: &M34, now: f32, eye: V3, hidden: u8) {
         let k = (key, 0xffff_fffe);
         if !self.owners.contains_key(&k) {
             let set = self.set(sod, false);
@@ -519,7 +519,7 @@ impl System {
         ow.visible = true;
         let Some(set) = ow.set.clone() else { return };
         age(&mut ow.parts, dt);
-        place(ow, &set, world, 0, pose::Clock::looping(now), pose::auto(eye));
+        place(ow, &set, world, hidden, pose::Clock::looping(now), pose::auto(eye));
         fire(ow, &set, dt, rate, &mut self.rng, fps);
     }
 
