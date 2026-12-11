@@ -67,7 +67,7 @@ fn sys() -> &'static mut sim::System {
 /// instance simulated once this frame and drawn with every other particle.
 fn drain() {
     for f in r3d_core::particles::take() {
-        sys().feed(f.key, &f.sod, &f.world, f.time, f.eye);
+        sys().feed(f.key, &f.sod, &f.world, f.time, f.eye, f.hidden);
     }
 }
 

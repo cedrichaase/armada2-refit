@@ -324,7 +324,11 @@ impl Construction {
                 world.r[2] = world.r[2] * s.z;
                 let ours = !name.is_empty() && hulls.draw_instance(v, inst, inst, true, &r3d_core::assets::sod_of(name), &world, Some(colour));
                 if ours {
-                    r3d_core::particles::feed(inst, name, &world, v);
+                    // The build instance's own system bytes: every system working, as its
+                    // constructor sets them, so no damage emitter (a ship being built
+                    // vented plasma and steam from its damage nodes, #160).
+                    let hidden = r3d_core::engine::instance::systems_hidden(inst);
+                    r3d_core::particles::feed_hidden(inst, name, &world, v, hidden);
                     self.said += 1;
                     if self.said <= 4 || self.said % 600 == 0 {
                         log!(
