@@ -1,0 +1,52 @@
+# Star Trek: Armada II -- Fleet Operations: Roots 5.0Z12 (games/fo-roots.toml). Inherits
+# 5.0Z11, its marks and verified hooks included, and adds only its identity: against
+# 5.0Z11 its ArmadaL.exe changes a handful of functions none of the profiles names
+# (ProducerClass::Can_Build_Item_Of_Class, Craft::GetAction, ST3D_Sprite::ClipAndRender3D,
+# CreateWorkspaceDirectX8, QuantumEffect::OpenWormholes) and imports its Direct3D 8 as
+# `d3dw.dll` (DxWrapper's stub, renamed) where 5.0Z11 imported `d3d8.dll`;
+# FleetOpsHook.dll keeps its size and differs in 100 bytes. Found with
+# `tools/engine/fo-scan.py --bench --compare profiles/fo-roots-5.0Z11` on 2026-12-12 (the
+# same file marks, 13 detour and 17 edit; every run-time mark of 5.0Z11 again, and the three
+# below besides) and a byte compare of the two releases' files.
+schema = 1
+game = "armada2"
+build = "fo-roots-5.0Z12"
+label = "Fleet Operations: Roots 5.0Z12"
+exe = ["ArmadaL.exe"]
+inherits = "fo-roots-5.0Z11"
+
+[pe]
+timestamp = 0x3c4c76bd
+image_size = 0x405000
+sections = 0xca07c55a
+image_base = 0x400000
+code = [0x401000, 0x6ae000]
+file_crc = { ".text" = 0xf16fe576, ".test" = 0xdcb823b3 }
+
+[[module]]
+name = "FleetOpsHook.dll"
+text_crc = 0xc3bbf0c2
+
+[[known]]
+sha256 = "853b9b89f6a82ae43a528aca84ffb1a5f71c883b3983d8b998466c586145707c"
+note = "Fleet Operations: Roots 5.0Z12 (23 November 2026), Data/ArmadaL.exe as installed"
+
+# ---- what FleetOpsHook 5.0Z12 writes at run time beyond 5.0Z11's ----------------------
+# MemDiff.asi on this build: none of them is verified beside the change, so the hooks in
+# them stand down here (ui.forms.shell_background, binkproxy.intro_copy,
+# ui.core.intro_frames, ui.hud.info_fo).
+
+[[changed]]
+fn = "DrawTransparentBitmap"
+how = "runtime"
+verified = []
+
+[[changed]]
+fn = "NextBinkFrame"
+how = "runtime"
+verified = []
+
+[[changed]]
+fn = "ShipDisplay::FocusSimulate"
+how = "runtime"
+verified = []

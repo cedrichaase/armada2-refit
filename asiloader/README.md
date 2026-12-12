@@ -24,6 +24,13 @@ Measured in FO-2 (`PLAN-FLEETOPS.md`):
   loaded. So the layer `requires` Display8 and goes and comes with it; never install it on
   a clone that still has DxWrapper's `d3d8.dll` in the slot.
 
+**5.0Z12 loads its Direct3D 8 from `d3dw.dll`** (DxWrapper's stub, renamed, with the
+executable's import patched to match), not `d3d8.dll`: Display8 installed as `d3d8.dll`
+is then not loaded, DxWrapper still is, and this loader beside it kills the game as above
+(seen on the bench 2026-12-12, with no `.asi` at all). Until the display layer takes the
+new slot, the layers on Roots run on 5.0Z11 only; the bench's own plugins load through
+DxWrapper there (`testbench/asi-loader.sh`).
+
 Wine must load the game-directory `winmm.dll`: Roots' Heroic entry already has
 `winmm=n,b` in its overrides (`games/fo-roots.toml`, `[install]`).
 

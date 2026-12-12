@@ -146,6 +146,47 @@ pub const BUILDS: &[a2engine::Build] = &[
         ],
         n_resolved_mod: 3,
     },
+    a2engine::Build {
+        name: "fo-roots-5.0Z12",
+        key: "armada2/fo-roots-5.0Z12",
+        exe: "ArmadaL.exe",
+        timestamp: 0x3c4c76bd,
+        image_size: 0x405000,
+        sections: 0xca07c55a,
+        image_base: 0x400000,
+        n_resolved: 11,
+        content: "fleetops",
+        entries: &[
+            a2engine::Entry { present: true, addr: 0x601ce0, end: 0x0, target: 0xffff, vtable: 0xffff, index: 0, chain: false, check: &[0xd9, 0x05, 0x18, 0xe2, 0x6a, 0x00, 0xd8, 0x25, 0x28, 0x88, 0x7a, 0x00], mask: &[], section: "", count: 0, value: 0 }, // loading_load_fraction
+            a2engine::Entry { present: true, addr: 0x62d2e0, end: 0x0, target: 0xffff, vtable: 0xffff, index: 0, chain: false, check: &[], mask: &[], section: "", count: 0, value: 0 }, // loading_delete_lights
+            a2engine::Entry { present: true, addr: 0x598f53, end: 0x0, target: 0x1, vtable: 0xffff, index: 0, chain: false, check: &[], mask: &[], section: "", count: 0, value: 0 }, // loading_lights_site
+            a2engine::Entry { present: true, addr: 0x598fa0, end: 0x0, target: 0xffff, vtable: 0xffff, index: 0, chain: false, check: &[0xff, 0x50, 0x34], mask: &[], section: "", count: 0, value: 0 }, // loading_end_scene_site
+            a2engine::Entry { present: true, addr: 0x598ba0, end: 0x0, target: 0xffff, vtable: 0xffff, index: 0, chain: false, check: &[0x55, 0x8b, 0xec, 0x81, 0xec, 0x88, 0x00, 0x00, 0x00], mask: &[], section: "", count: 0, value: 0 }, // loading_status_update
+            a2engine::Entry { present: true, addr: 0x598ff0, end: 0x0, target: 0xffff, vtable: 0xffff, index: 0, chain: false, check: &[0x55, 0x8b, 0xec, 0x6a, 0xff], mask: &[], section: "", count: 0, value: 0 }, // loading_show_splash
+            a2engine::Entry { present: true, addr: 0x6019eb, end: 0x0, target: 0x4, vtable: 0xffff, index: 0, chain: false, check: &[], mask: &[], section: "", count: 0, value: 0 }, // loading_status_site
+            a2engine::Entry { present: true, addr: 0x4871ad, end: 0x0, target: 0x5, vtable: 0xffff, index: 0, chain: false, check: &[], mask: &[], section: "", count: 0, value: 0 }, // loading_splash_site
+            a2engine::Entry { present: true, addr: 0x62ccd0, end: 0x0, target: 0xffff, vtable: 0xffff, index: 0, chain: false, check: &[], mask: &[], section: "", count: 0, value: 0 }, // loading_load_db
+            a2engine::Entry { present: true, addr: 0x62cf2a, end: 0x0, target: 0x8, vtable: 0xffff, index: 0, chain: false, check: &[], mask: &[], section: "", count: 0, value: 0 }, // loading_load_db_site_logical_a
+            a2engine::Entry { present: true, addr: 0x62cf44, end: 0x0, target: 0x8, vtable: 0xffff, index: 0, chain: false, check: &[], mask: &[], section: "", count: 0, value: 0 }, // loading_load_db_site_logical_b
+            a2engine::Entry { present: true, addr: 0x62cf79, end: 0x0, target: 0x8, vtable: 0xffff, index: 0, chain: false, check: &[], mask: &[], section: "", count: 0, value: 0 }, // loading_load_db_site_visible
+            a2engine::Entry { present: true, addr: 0x6434b0, end: 0x0, target: 0xffff, vtable: 0xffff, index: 0, chain: false, check: &[], mask: &[], section: "", count: 0, value: 0 }, // loading_load_pixels
+            a2engine::Entry { present: true, addr: 0x6426e2, end: 0x0, target: 0xc, vtable: 0xffff, index: 0, chain: false, check: &[], mask: &[], section: "", count: 0, value: 0 }, // loading_load_pixels_site
+            a2engine::Entry { present: true, addr: 0x7a8828, end: 0x0, target: 0xffff, vtable: 0xffff, index: 0, chain: false, check: &[], mask: &[], section: "", count: 0, value: 0 }, // loading_fraction_remaining
+            a2engine::Entry { present: true, addr: 0x773be4, end: 0x0, target: 0xffff, vtable: 0xffff, index: 0, chain: false, check: &[], mask: &[], section: "", count: 0, value: 0 }, // loading_status_visible
+            a2engine::Entry { present: true, addr: 0x488730, end: 0x0, target: 0xffff, vtable: 0xffff, index: 0, chain: false, check: &[], mask: &[], section: "", count: 0, value: 0 }, // loading_handle_message_queue
+        ],
+        blocked: &[
+            a2engine::Block { hook: 2, symbol: "ST3D_GraphicsEngine::FindLogicalDatabase", why: "is changed by fo-roots-5.0Z11 (not yet verified)", note: "Stands down: ST3D_GraphicsEngine::FindLogicalDatabase is changed by fo-roots-5.0Z11, not yet verified" },
+            a2engine::Block { hook: 3, symbol: "ST3D_Texture::DemandLoad", why: "is changed by fo-roots-5.0Z11 (not yet verified)", note: "Stands down: ST3D_Texture::DemandLoad is changed by fo-roots-5.0Z11, not yet verified" },
+        ],
+        file_crc: &[a2engine::FileCrc { section: ".text", crc: 0xf16fe576 }, a2engine::FileCrc { section: ".test", crc: 0xdcb823b3 }],
+        modules: &[a2engine::Module { name: "FleetOpsHook.dll", text_crc: 0xc3bbf0c2 }],
+        blocked_mod: &[
+            a2engine::Block { hook: 0, symbol: "RenderLoopAssetLoadStatusUpdate", why: "is patched by FleetOpsHook.dll, which is not the profiled one", note: "Stands down: RenderLoopAssetLoadStatusUpdate is patched by FleetOpsHook.dll, which is not the profiled one" },
+            a2engine::Block { hook: 1, symbol: "RenderLoopAssetLoadStatusUpdate", why: "is patched by FleetOpsHook.dll, which is not the profiled one", note: "Stands down: RenderLoopAssetLoadStatusUpdate is patched by FleetOpsHook.dll, which is not the profiled one" },
+        ],
+        n_resolved_mod: 3,
+    },
 ];
 
 static HOOK_STATE: [core::sync::atomic::AtomicU64; 6] = [const { core::sync::atomic::AtomicU64::new(0) }; 6];

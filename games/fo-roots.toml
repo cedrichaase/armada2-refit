@@ -28,12 +28,16 @@ names = ["ArmadaL.exe"]
 data_dir = "Data"
 
 [install]
-# A sideloaded Heroic app (GamesConfig/fleetopsroots50.json; Proton-CachyOS, WINEDLLOVERRIDES
-# winmm=n,b;d3d8=n,b;d3d9=n,b, PROTON_USE_WOW64=1); no GOG id.
-heroic = ["fleetopsroots50"]
+# A sideloaded Heroic app (GamesConfig/<app>.json; Proton-CachyOS, WINEDLLOVERRIDES
+# winmm=n,b;d3d8=n,b;d3d9=n,b, PROTON_USE_WOW64=1); no GOG id. The app's name is the user's
+# choice when sideloading: these are the two seen (FO-1's install, and the bench machine's
+# since 2026-12). a2env finds the install folder and prefix Heroic records for the first one
+# it knows (heroic_install()), before the default names below.
+heroic = ["fleetopsroots50", "armada2roots"]
 gog = []
-# Both folders are named so under ~/Games/Heroic and ~/Games/Heroic/Prefixes (seen on the
-# install FO-0 ran; set A2_GAME / A2_PREFIX if yours differ).
+# The default names under ~/Games/Heroic and ~/Games/Heroic/Prefixes (seen on the install
+# FO-0 ran), used when Heroic records none of the apps above; set A2_GAME / A2_PREFIX (or a
+# [fo-roots] section of the config file) if yours differ.
 folder = "Star Trek Armada II Fleet Operations Roots"
 prefix = "Star Trek Armada II Fleet Operations Roots"
 

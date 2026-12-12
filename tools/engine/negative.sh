@@ -15,7 +15,7 @@
 #   (d) `a2test syms --record` appends the sha256 of a changed copy under the matched
 #       build and refuses an unknown build (profiles copied to the scratch dir);
 #   (e) Fleet Operations: Roots (`--roots PATH`, default fo-roots' ArmadaL.exe), both
-#       ways: its exe is matched to fo-roots-5.0Z11 and exactly the hooks its marks
+#       ways: its exe is matched to its build (fo-roots-5.0Z11, 5.0Z12) and exactly the hooks its marks
 #       block stand down, "changed by" or "off in" and nothing else; that profile forced
 #       onto stock's exe stands down the same hooks; Roots' exe with its timestamp
 #       changed is an unknown build. (Stock's profile forced onto Roots' exe passes every
@@ -211,10 +211,15 @@ if hashlib.sha256(open(exe, 'rb').read()).hexdigest() == base['exe']['sha256']:
     ok('the game exe was only read')
 
 # (e) Fleet Operations: Roots, both ways
-RB = os.environ.get('FO_ROOTS_BUILD', 'fo-roots-5.0Z11')   # fo-scan.py: the build under test
 if not roots or not os.path.isfile(roots):
     print(f'skip (e): no Roots executable at {roots or "(fo-roots has none)"}')
     sys.exit(fail)
+# The build under test: FO_ROOTS_BUILD (fo-scan.py), else the Roots build the installed exe
+# is (5.0Z11, 5.0Z12, ...), else 5.0Z11 for an exe no profile knows (the checks then fail).
+RB = os.environ.get('FO_ROOTS_BUILD') or (syms.report(roots).get('build') or '').partition('/')[2] \
+    or 'fo-roots-5.0Z11'
+if not RB.startswith('fo-roots-'):
+    RB = 'fo-roots-5.0Z11'
 rsha = hashlib.sha256(open(roots, 'rb').read()).hexdigest()
 want = {}
 gs = games['armada2']

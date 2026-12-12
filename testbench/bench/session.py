@@ -229,6 +229,20 @@ def set_vulkan_keys(ini):
     return new
 
 
+def missing_install(path):
+    """Why the bench cannot clone `path` (the game folder or its Wine prefix), and how to
+    name the right one."""
+    what, key = (('Wine prefix', 'A2_PREFIX') if Path(path) == config.PREFIX
+                 else ('install folder', 'A2_GAME'))
+    heroic = ', '.join(config.GAME_DESC.get('install', {}).get('heroic', ())) or 'none'
+    return (f"{config.GAME_ID}: no {what} at {path} (resolved from {key}, the config file, "
+            f"Heroic's records of the apps {heroic}, then the descriptor's default name, in that "
+            f"order). Set {key}=<path> in the environment or in a [{config.GAME_ID}] section of "
+            f"~/.config/armada2-refit.conf (games/README.md, \"Choosing a game\"). "
+            f"{config.GAME_DESC['label']} needs its own prefix: another game's runs the "
+            f"front end but not all of it.")
+
+
 def log_dirs(prefix, game):
     """The folders a plugin's log may be in: the prefix's LocalAppData logs folder, then
     the game directory. `prefix` is the directory WINEPREFIX points at (its `pfx` inside
@@ -431,7 +445,7 @@ class Session:
         self.s['stock_cache'] = None
         if config.LAYERS and self.starts_from_stock() and stockcache.enabled():
             if not config.GAME.is_dir():
-                raise GameError(f'no {config.GAME}')
+                raise GameError(missing_install(config.GAME))
             try:
                 info = stockcache.clone_stock(self.game_dir)
             except stockcache.StockCacheError as e:
@@ -449,7 +463,7 @@ class Session:
                     detail=f"{stockcache.ROOT / info['key'] / 'game'} -> {self.game_dir}")
         for src, dst in pairs:
             if not src.is_dir():
-                raise GameError(f'no {src}')
+                raise GameError(missing_install(src))
             r = subprocess.run(['cp', '-a', '--reflink=always', str(src), str(dst)],
                                capture_output=True, text=True)
             if r.returncode:
