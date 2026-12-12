@@ -46,6 +46,7 @@ writes its files). The bench gathers `Scene.log`, `Scene.ini`, `Scene.marks` and
 
 | `SCENE=` | What | Seen on the bench |
 |---|---|---|
+| `fo-duel` | Fleet Operations: Roots only: a Federation and a Klingon destroyer (`fed`, `fdestroyer`; `kli`, `kdestroyer`), 300 units apart, mortal and unhealed, each attacking the other, the player `unitedfederation`; on `-nointro Battlezone1v1.bzn` (no starting units, no AI, no script). The fight runs to a kill in about a minute of simulation: read it with `objects` (hull and shields) | 2026-12-12, on 5.0Z12 |
 | `game` | nothing: no objects, and the game as a player has it (fog, HUD, grid, cursor, notices, tooltips and hover on; `Delay=5`, `Anchor=world`), for the commands in an ordinary game on any map, Armada II's or Roots' (`objects`, `select #<id>`, `camera on #<id>`, the orders, `pause`, `seed`) | 2026-11-07 |
 | `zoom` | the player's Galaxy class (`mine`) and two destroyers, the HUD and cursor on, the camera centred on `mine` at zoom level 0.37: the view the old workaround of 150 `ctrl+Down` then 35 `ctrl+Up` presses reaches, in none of its 28 s | 2026-10-17 |
 | `planet` | a Galaxy class beside a class M planet (`pb_clssm`) | 2026-10-04 |
@@ -676,9 +677,17 @@ which the plugin calls whole), `scene.hover` (two runs of `PreRender` nopped, aw
 `TechnologyTree::Available` and `Possible` answer from FleetOpsHook's own tree, which the
 bytes `tech` writes are not). `cPrjID::GetOdfName`, which the marks only call, jumps to
 Roots' file system at its entry: Roots' build checks nothing there
-(`profiles/fo-roots-5.0Z11/scene.toml`). On Roots the plugins load through the ASI loader
-layer, which needs Display8 (`--layers display,asiloader`), and `Scene.asi`, `Scene.ini`
-and the files it writes sit in `Data/`.
+(`profiles/fo-roots-5.0Z11/scene.toml`). **5.0Z12** (`profiles/fo-roots-5.0Z12/`) inherits
+5.0Z11: its `ArmadaL.exe` changes no function a hook of ours is or sits in, and the three
+functions its FleetOpsHook newly writes at run time (MemDiff.asi, `fo-scan.py --bench`)
+hold none of this plugin's hooks, so the same 36 of 39 are ready.
+`Scene.asi`, `Scene.ini` and the files it writes sit in `Data/`. What loads it there is
+DxWrapper, as Roots ships it, with `[Plugins] LoadPlugins=1` set in the clone's
+`dxwrapper.ini` (the Ultimate ASI Loader beside DxWrapper kills Roots at start); with
+Display8 in DxWrapper's place (5.0Z11, `--layers display,asiloader`) the ASI loader
+layer's. `install` and `bench-setup.sh` pick the one that applies
+(`../asi-loader.sh`), and on Armada II put the vendored ASI loader into a clone that has
+none, which a clone without the platform layer lacks.
 
 A map is reached directly with `--args '-nointro tutorialgameplay.bzn'` (the `.bzn` is
 required; the first allied tutorial, its script running, the HUD after about 25 s) and

@@ -30,6 +30,8 @@ shift
 
 bash "$here/build.sh" >/dev/null
 cp "$here/build/Scene.asi" "$dir/"
+. "$here/../asi-loader.sh"
+ensure_asi_loader "$dir"
 cp "$ini" "$dir/Scene.ini"
 for kv in "$@"; do
     case "$kv" in

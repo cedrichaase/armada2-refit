@@ -26,17 +26,14 @@ dir="$(dirname "$A2_EXE")"
 
 bash "$here/build.sh"
 cp "$here/build/MemDiff.asi" "$dir/"
-# What loads it: Roots' DxWrapper loads every .asi beside it with [Plugins]
-# LoadPlugins=1; with the Ultimate ASI Loader as winmm.dll Roots (5.0Z11) dies at start
-# (c0000409), with nothing of ours loaded. Elsewhere (stock; Display8 in DxWrapper's
-# place, MEMDIFF_DISPLAY8=1) the ASI loader, put in where the clone has none.
-if [ -f "$dir/dxwrapper.ini" ] && [ "${MEMDIFF_DISPLAY8:-0}" != 1 ]; then
-    sed -i 's/^\(LoadPlugins *= *\)0/\11/' "$dir/dxwrapper.ini"
-    echo "DxWrapper loads the .asi files ([Plugins] LoadPlugins=1 in its clone's dxwrapper.ini)"
-elif [ ! -e "$dir/winmm.dll" ]; then
-    cp "$here/../../platform/vendor/STA2WidescreenPatch-1.0/winmm.dll" "$dir/winmm.dll"
-    echo "put the ASI loader into $dir (winmm.dll)"
+# What loads it (../asi-loader.sh): Roots' DxWrapper with LoadPlugins=1, else the ASI
+# loader where the clone has none. With MEMDIFF_DISPLAY8=1 Display8 takes DxWrapper's place
+# below, so the loader is what loads it: the backup is made first.
+if [ "${MEMDIFF_DISPLAY8:-0}" = 1 ] && [ -f "$dir/d3d8.dll" ] && [ ! -f "$dir/d3d8.dll.a2display-backup" ]; then
+    mv "$dir/d3d8.dll" "$dir/d3d8.dll.a2display-backup"
 fi
+. "$here/../asi-loader.sh"
+ensure_asi_loader "$dir"
 rm -f "$dir/MemDiff.log"
 if [ "${MEMDIFF_DISPLAY8:-0}" = 1 ]; then
     dll="$here/../../display/build/d3d8.dll"
