@@ -17,7 +17,10 @@ sets A2_PROFILE for what it runs; else the descriptor marked `default` (armada2)
 that takes --game calls take_game_arg(sys.argv) and then use(), before it reads GAME.
 
 THE PATHS. Each is taken from the environment, then ${XDG_CONFIG_HOME:-~/.config}/
-armada2-refit.conf (A2_CONF overrides), then the default:
+armada2-refit.conf (A2_CONF overrides), then -- A2_GAME and A2_PREFIX only -- where Heroic
+records the game by the descriptor's `install.heroic` app names (heroic_install(): its GOG
+and sideloaded installs and GamesConfig's prefix, when those folders exist), then the
+default:
 
   A2_GAME     the game's install folder     ~/Games/Heroic/<the descriptor's folder>
   A2_PREFIX   its Wine prefix               ~/Games/Heroic/Prefixes/<its prefix>
@@ -166,7 +169,16 @@ def resolve(game_id=None):
         'A2_PROTON': '',  # $A2_HEROIC/tools/proton/Proton-CachyOS-latest, once A2_HEROIC is known
         'A2_DATA': os.path.join(data_root, desc['paths']['stem']),
     }
-    out = {k: env.get(k) or mine.get(k) or d for k, d in defaults.items()}
+    out = {k: env.get(k) or mine.get(k) for k in defaults}
+    if not (out['A2_GAME'] and out['A2_PREFIX']):
+        # Neither the environment nor the config file names them: where Heroic installed
+        # the game and its prefix, by its app names, before the descriptor's default names.
+        found = heroic_install(inst.get('heroic', ()),
+                               [out['A2_HEROIC']] if out['A2_HEROIC'] else
+                               [HEROIC_NATIVE, HEROIC_FLATPAK])
+        for k in ('A2_GAME', 'A2_PREFIX'):
+            out[k] = out[k] or found.get(k)
+    out = {k: v or defaults[k] for k, v in out.items()}
     if not out['A2_PROTON']:
         out['A2_PROTON'] = os.path.join(out['A2_HEROIC'], 'tools/proton/Proton-CachyOS-latest')
     out['A2_PROFILE'] = gid
@@ -175,6 +187,40 @@ def resolve(game_id=None):
     out['A2_EXE'] = os.path.join(exe_dir, desc['exe']['names'][0])
     out['A2_TEXTURES'] = texture_roots(desc, exe_dir)[0]
     return out, desc
+
+
+def heroic_install(app_names, roots):
+    """{'A2_GAME': folder, 'A2_PREFIX': prefix} that Heroic records for the first of
+    `app_names` it knows, each only if the folder exists: the install folder from
+    gog_store/installed.json (`install_path`) or sideload_apps/library.json
+    (`folder_name`), the prefix from GamesConfig/<app>.json (`winePrefix`). Empty when
+    Heroic knows none of them, so the descriptor's default names apply."""
+    import json
+
+    def read(path):
+        try:
+            with open(path, encoding='utf-8') as f:
+                return json.load(f)
+        except (OSError, ValueError):
+            return {}
+
+    out = {}
+    for root in roots:
+        if not os.path.isdir(root):
+            continue
+        installs = {}
+        for g in read(os.path.join(root, 'gog_store', 'installed.json')).get('installed', []):
+            installs.setdefault(g.get('appName'), g.get('install_path'))
+        for g in read(os.path.join(root, 'sideload_apps', 'library.json')).get('games', []):
+            installs.setdefault(g.get('app_name'), g.get('folder_name'))
+        for app in app_names:
+            folder = installs.get(app)
+            pfx = read(os.path.join(root, 'GamesConfig', app + '.json')).get(app, {}).get('winePrefix')
+            if folder and os.path.isdir(folder):
+                out.setdefault('A2_GAME', folder)
+            if pfx and os.path.isdir(pfx):
+                out.setdefault('A2_PREFIX', pfx)
+    return out
 
 
 def texture_roots(desc, exe_dir):

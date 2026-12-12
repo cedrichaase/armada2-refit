@@ -1547,9 +1547,305 @@ static const A2EBlock scene_b1_blocked_mod[] = {
     {28, "getGameSpeedModifier", "is patched by FleetOpsHook.dll, which is not the profiled one", "Stands down: getGameSpeedModifier is patched by FleetOpsHook.dll, which is not the profiled one"},
     {0xffff, 0, 0, 0}
 };
+static const A2E_U8 scene_b2_c1[] = {0x55, 0x8b, 0xec, 0x83, 0xec, 0x28, 0xa1, 0x80, 0x10, 0x76, 0x00};
+static const A2E_U8 scene_b2_c2[] = {0xff, 0x90, 0x88, 0x00, 0x00, 0x00};
+static const A2E_U8 scene_b2_c6[] = {0x55, 0x8b, 0xec, 0x8b, 0x4d, 0x08, 0x8b, 0xc1};
+static const A2E_U8 scene_b2_c15[] = {0x55, 0x8b, 0xec, 0x8b, 0x45, 0x08, 0x56, 0x50};
+static const A2E_U8 scene_b2_c16[] = {0x55, 0x8b, 0xec, 0x8b, 0x0d, 0xd4, 0xb8, 0x76, 0x00};
+static const A2E_U8 scene_b2_c17[] = {0x8b, 0x0d, 0x54, 0x8a, 0x73, 0x00, 0xb0, 0x01};
+static const A2E_U8 scene_b2_c18[] = {0x55, 0x8b, 0xec, 0x8b, 0x45, 0x08, 0x53, 0x83};
+static const A2E_U8 scene_b2_c23[] = {0x55, 0x8b, 0xec, 0x83, 0xec, 0x34, 0x56, 0x57};
+static const A2E_U8 scene_b2_c24[] = {0x55, 0x8b, 0xec, 0x6a, 0xff, 0x68};
+static const A2E_U8 scene_b2_c25[] = {0x55, 0x8b, 0xec, 0x6a, 0xff, 0x68};
+static const A2E_U8 scene_b2_c26[] = {0x55, 0x8b, 0xec, 0x6a, 0xff, 0x68};
+static const A2E_U8 scene_b2_c28[] = {0xa1, 0x24, 0x50, 0x76, 0x00, 0x50, 0xe8};
+static const A2E_U8 scene_b2_c31[] = {0xa1, 0x20, 0x50, 0x76, 0x00, 0x50, 0xe8};
+static const A2E_U8 scene_b2_c36[] = {0x55, 0x8b, 0xec, 0x6a, 0xff, 0x68};
+static const A2E_U8 scene_b2_c38[] = {0x55, 0x8b, 0xec, 0x8b, 0x45, 0x08, 0x56, 0x50};
+static const A2E_U8 scene_b2_c39[] = {0x55, 0x8b, 0xec, 0x8b, 0x45, 0x08, 0x50, 0xe8};
+static const A2E_U8 scene_b2_c40[] = {0xb9, 0x58, 0x37, 0x76, 0x00, 0xc6, 0x05, 0xda};
+static const A2E_U8 scene_b2_c41[] = {0xb9, 0x58, 0x37, 0x76, 0x00, 0xc6, 0x05, 0xda};
+static const A2E_U8 scene_b2_c42[] = {0x55, 0x8b, 0xec, 0x8b, 0x45, 0x08, 0x50, 0xe8};
+static const A2E_U8 scene_b2_c43[] = {0x55, 0x8b, 0xec, 0x8b, 0x45, 0x08, 0x50, 0xe8};
+static const A2E_U8 scene_b2_c44[] = {0x55, 0x8b, 0xec, 0x8b, 0x45, 0x08, 0x50, 0xe8};
+static const A2E_U8 scene_b2_c45[] = {0x55, 0x8b, 0xec, 0x8b, 0x45, 0x08, 0x50, 0xe8};
+static const A2E_U8 scene_b2_c46[] = {0x55, 0x8b, 0xec, 0x8b, 0x45, 0x08, 0x50, 0xe8};
+static const A2E_U8 scene_b2_c47[] = {0x55, 0x8b, 0xec, 0x8b, 0x45, 0x08, 0x50, 0xe8};
+static const A2E_U8 scene_b2_c48[] = {0x55, 0x8b, 0xec, 0x8b, 0x45, 0x08, 0x50, 0xe8};
+static const A2E_U8 scene_b2_c49[] = {0x55, 0x8b, 0xec, 0x8b, 0x45, 0x08, 0x50, 0xe8};
+static const A2E_U8 scene_b2_c50[] = {0x55, 0x8b, 0xec, 0xd9, 0x45, 0x08, 0x56, 0x8b};
+static const A2E_U8 scene_b2_c51[] = {0x55, 0x8b, 0xec, 0x8b, 0x45, 0x0c, 0x8b, 0x4d};
+static const A2E_U8 scene_b2_c52[] = {0x55, 0x8b, 0xec, 0x8b, 0x45, 0x0c, 0x8b, 0x4d};
+static const A2E_U8 scene_b2_c53[] = {0x55, 0x8b, 0xec, 0x8b, 0x45, 0x08, 0x50, 0xe8};
+static const A2E_U8 scene_b2_c54[] = {0x55, 0x8b, 0xec, 0x8b, 0x45, 0x08, 0x50, 0xe8};
+static const A2E_U8 scene_b2_c55[] = {0x55, 0x8b, 0xec, 0x8b, 0x45, 0x08, 0x50, 0xe8};
+static const A2E_U8 scene_b2_c56[] = {0x53, 0x56, 0x8b, 0xf1, 0x33, 0xdb, 0x8b, 0x86};
+static const A2E_U8 scene_b2_c69[] = {0x55, 0x8b, 0xec, 0xa1, 0xac, 0x0b, 0x74, 0x00};
+static const A2E_U8 scene_b2_c71[] = {0x55, 0x8b, 0xec, 0x83, 0xec, 0x40, 0x53, 0x57};
+static const A2E_U8 scene_b2_c72[] = {0x55, 0x8b, 0xec, 0x6a, 0xff, 0x68};
+static const A2E_U8 scene_b2_c73[] = {0x55, 0x8b, 0xec, 0xa1, 0xc0, 0x0f, 0x7b, 0x00};
+static const A2E_U8 scene_b2_c74[] = {0x55, 0x8b, 0xec, 0xa1, 0xc0, 0x0f, 0x7b, 0x00};
+static const A2E_U8 scene_b2_c82[] = {0x55, 0x8b, 0xec, 0x8b, 0x45, 0x14, 0x8b, 0x55};
+static const A2E_U8 scene_b2_c83[] = {0x55, 0x8b, 0xec, 0x64, 0xa1, 0x00, 0x00, 0x00};
+static const A2E_U8 scene_b2_c84[] = {0x55, 0x8b, 0xec, 0x8b, 0x45, 0x14, 0x8b, 0x55};
+static const A2E_U8 scene_b2_c85[] = {0x55, 0x8b, 0xec, 0x8b, 0x45, 0x0c, 0x8b, 0x55};
+static const A2E_U8 scene_b2_c90[] = {0x55, 0x8b, 0xec, 0x64, 0xa1, 0x00, 0x00, 0x00};
+static const A2E_U8 scene_b2_c91[] = {0x55, 0x8b, 0xec, 0x8b, 0x45, 0x08, 0x8d, 0x4d};
+static const A2E_U8 scene_b2_c92[] = {0x55, 0x8b, 0xec, 0x51, 0x8b, 0x45, 0x0c, 0x56};
+static const A2E_U8 scene_b2_c93[] = {0x55, 0x8b, 0xec, 0x8b, 0x45, 0x08, 0x8b, 0x04};
+static const A2E_U8 scene_b2_c96[] = {0x8b, 0x89, 0x08, 0x01, 0x00, 0x00, 0x85, 0xc9};
+static const A2E_U8 scene_b2_c101[] = {0x55, 0x8b, 0xec, 0x8b, 0x45, 0x0c, 0x8b, 0x91};
+static const A2E_U8 scene_b2_c105[] = {0x55, 0x8b, 0xec, 0xa1, 0x84, 0x10, 0x76, 0x00};
+static const A2E_U8 scene_b2_c106[] = {0x55, 0x8b, 0xec, 0xd9, 0x45, 0x08, 0xd8, 0x1d};
+static const A2E_U8 scene_b2_c107[] = {0x8b, 0x41, 0x40, 0x8b, 0x80, 0x90, 0x04, 0x00};
+static const A2E_U8 scene_b2_c108[] = {0x53, 0x8b, 0xd9, 0x56, 0x33, 0xf6, 0x39, 0xb3};
+static const A2E_U8 scene_b2_c109[] = {0x55, 0x8b, 0xec, 0xd9, 0x81, 0xc4, 0x01, 0x00};
+static const A2E_U8 scene_b2_c118[] = {0x55, 0x8b, 0xec, 0x51, 0x53, 0x56, 0x57, 0x8b};
+static const A2E_U8 scene_b2_c131[] = {0x8b, 0x41, 0x04, 0x83, 0xc0, 0x44, 0xc3};
+static const A2E_U8 scene_b2_c135[] = {0x55, 0x8b, 0xec, 0x8b, 0x55, 0x08, 0x8b, 0xc1};
+static const A2E_U8 scene_b2_c141[] = {0x55, 0x8b, 0xec, 0x6a, 0xff, 0x68};
+static const A2E_U8 scene_b2_c143[] = {0x55, 0x8b, 0xec, 0x51, 0x83, 0x3d};
+static const A2E_U8 scene_b2_c144[] = {0xda, 0x4d, 0x08};
+static const A2E_U8 scene_b2_c146[] = {0x55, 0x8b, 0xec, 0x8b, 0x45, 0x08, 0x53, 0x56};
+static const A2E_U8 scene_b2_c149[] = {0x55, 0x8b, 0xec, 0x6a, 0xff, 0x68, 0x20, 0xff};
+static const A2E_U8 scene_b2_c152[] = {0x55, 0x8b, 0xec, 0xa1};
+static const A2E_U8 scene_b2_c153[] = {0x55, 0x8b, 0xec, 0x6a};
+static const A2E_U8 scene_b2_c160[] = {0x55, 0x8b, 0xec, 0xd9, 0x05, 0xa8, 0x46, 0x6b, 0x00};
+static const A2E_U8 scene_b2_c161[] = {0x55, 0x8b, 0xec, 0xd9, 0x05, 0x1c, 0x9a, 0x70, 0x00};
+static const A2E_U8 scene_b2_c181[] = {0x8b, 0x89, 0x70, 0x02, 0x00, 0x00, 0x33, 0xc0};
+static const A2E_U8 scene_b2_c184[] = {0x8b, 0x49, 0x40, 0xe9};
+static const A2E_U8 scene_b2_c185[] = {0x8b, 0x0d, 0xd4, 0xb8, 0x76, 0x00, 0xe9, 0x45};
+static const A2E_U8 scene_b2_c186[] = {0xff, 0x25};
+static const A2E_U8 scene_b2_c197[] = {0xa1, 0x14, 0xeb, 0x7a, 0x00, 0x85, 0xc0, 0x74};
+static const A2EEntry scene_b2_entries[] = {
+    {1, 0, 0x1, 0xffff, 0, 0, 0, 0x483351, 0x0, 0, 0, 0, ""}, /* site_tick */
+    {1, 0, 0xffff, 0xffff, 0, 0, 11, 0x4d3e90, 0x0, 0, scene_b2_c1, 0, ""}, /* fn_update_range */
+    {1, 0, 0xffff, 0xffff, 0, 0, 6, 0x53edac, 0x0, 0, scene_b2_c2, 0, ""}, /* site_main_camera */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 136, 0, 0, ""}, /* view_vt_update_camera */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 192, 0, 0, ""}, /* cam_to_world */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 20, 0, 0, ""}, /* cam_vt_set_transform */
+    {1, 0, 0xffff, 0xffff, 0, 0, 8, 0x4cfff0, 0x0, 0, scene_b2_c6, 0, ""}, /* fn_entity_get */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 40, 0, 0, ""}, /* obj_handle */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 20, 0, 0, ""}, /* obj_flags */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 8, 0, 0, ""}, /* flag_craft */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 512, 0, 0, ""}, /* flag_producer */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 275, 0, 0, ""}, /* obj_dead */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 236, 0, 0, ""}, /* obj_team */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 64, 0, 0, ""}, /* obj_class */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 288, 0, 0, ""}, /* obj_group */
+    {1, 0, 0xffff, 0xffff, 0, 0, 8, 0x451990, 0x0, 0, scene_b2_c15, 0, ""}, /* fn_build_object */
+    {1, 0, 0xffff, 0xffff, 0, 0, 9, 0x4935d0, 0x0, 0, scene_b2_c16, 0, ""}, /* fn_force_fog */
+    {1, 0, 0xffff, 0xffff, 0, 0, 8, 0x493600, 0x0, 0, scene_b2_c17, 0, ""}, /* fn_force_update */
+    {1, 0, 0xffff, 0xffff, 0, 0, 8, 0x51a460, 0x0, 0, scene_b2_c18, 0, ""}, /* fn_set_iface_state */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x76b5ac, 0x0, 0, 0, 0, ""}, /* user_profile */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 120, 0, 0, ""}, /* profile_iface_mode */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x768e18, 0x0, 0, 0, 0, ""}, /* grid_records */
+    {1, 1, 0x17, 0xffff, 0, 0, 0, 0x6246fa, 0x0, 0, 0, 0, ""}, /* site_cursor_draw */
+    {1, 0, 0xffff, 0xffff, 0, 0, 8, 0x63ada0, 0x0, 0, scene_b2_c23, 0, ""}, /* fn_draw_scaled_2d */
+    {1, 0, 0xffff, 0xffff, 0, 0, 6, 0x479880, 0x0, 0, scene_b2_c24, 0, ""}, /* ev_trigger_0 */
+    {1, 0, 0xffff, 0xffff, 0, 0, 6, 0x4799a0, 0x0, 0, scene_b2_c25, 0, ""}, /* ev_trigger_3 */
+    {1, 0, 0xffff, 0xffff, 0, 0, 6, 0x479bb0, 0x0, 0, scene_b2_c26, 0, ""}, /* ev_trigger_1 */
+    {1, 1, 0x1c, 0xffff, 0, 0, 0, 0x508070, 0x0, 0, 0, 0, ""}, /* site_tooltip_on */
+    {1, 0, 0xffff, 0xffff, 0, 0, 7, 0x51b610, 0x0, 0, scene_b2_c28, 0, ""}, /* fn_tooltip_on */
+    {1, 1, 0x1f, 0xffff, 0, 0, 0, 0x5080fc, 0x0, 0, 0, 0, ""}, /* site_hover_sim */
+    {1, 1, 0x1f, 0xffff, 0, 0, 0, 0x508e72, 0x0, 0, 0, 0, ""}, /* site_hover_pre */
+    {1, 0, 0xffff, 0xffff, 0, 0, 7, 0x51b5e0, 0x0, 0, scene_b2_c31, 0, ""}, /* fn_mouse_on */
+    {1, 1, 0x24, 0xffff, 0, 0, 0, 0x58bb95, 0x0, 0, 0, 0, ""}, /* site_hit_beam */
+    {1, 1, 0x24, 0xffff, 0, 0, 0, 0x58cad8, 0x0, 0, 0, 0, ""}, /* site_hit_shot */
+    {1, 1, 0x24, 0xffff, 0, 0, 0, 0x58d502, 0x0, 0, 0, 0, ""}, /* site_hit_mine */
+    {1, 1, 0x24, 0xffff, 0, 0, 0, 0x58dd65, 0x0, 0, 0, 0, ""}, /* site_hit_missile */
+    {1, 0, 0xffff, 0xffff, 0, 0, 6, 0x4743b0, 0x0, 0, scene_b2_c36, 0, ""}, /* fn_create_shield_hit */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x735c70, 0x0, 0, 0, 0, ""}, /* script_interface */
+    {1, 0, 0xffff, 0xffff, 0, 0, 8, 0x452be0, 0x0, 0, scene_b2_c38, 0, ""}, /* si_attack */
+    {1, 0, 0xffff, 0xffff, 0, 0, 8, 0x453140, 0x0, 0, scene_b2_c39, 0, ""}, /* si_get_location */
+    {1, 0, 0xffff, 0xffff, 0, 0, 8, 0x454cc0, 0x0, 0, scene_b2_c40, 0, ""}, /* si_pause */
+    {1, 0, 0xffff, 0xffff, 0, 0, 8, 0x454cf0, 0x0, 0, scene_b2_c41, 0, ""}, /* si_unpause */
+    {1, 0, 0xffff, 0xffff, 0, 0, 8, 0x455190, 0x0, 0, scene_b2_c42, 0, ""}, /* si_center_camera */
+    {1, 0, 0xffff, 0xffff, 0, 0, 8, 0x456960, 0x0, 0, scene_b2_c43, 0, ""}, /* si_no_engines */
+    {1, 0, 0xffff, 0xffff, 0, 0, 8, 0x456a60, 0x0, 0, scene_b2_c44, 0, ""}, /* si_no_weapons */
+    {1, 0, 0xffff, 0xffff, 0, 0, 8, 0x456d20, 0x0, 0, scene_b2_c45, 0, ""}, /* si_set_health */
+    {1, 0, 0xffff, 0xffff, 0, 0, 8, 0x456da0, 0x0, 0, scene_b2_c46, 0, ""}, /* si_max_health */
+    {1, 0, 0xffff, 0xffff, 0, 0, 8, 0x457590, 0x0, 0, scene_b2_c47, 0, ""}, /* si_cannot_die */
+    {1, 0, 0xffff, 0xffff, 0, 0, 8, 0x456cf0, 0x0, 0, scene_b2_c48, 0, ""}, /* si_explode_now */
+    {1, 0, 0xffff, 0xffff, 0, 0, 8, 0x455cc0, 0x0, 0, scene_b2_c49, 0, ""}, /* si_set_real_team */
+    {1, 0, 0xffff, 0xffff, 0, 0, 8, 0x4c8a80, 0x0, 0, scene_b2_c50, 0, ""}, /* fn_damage_hull */
+    {1, 0, 0xffff, 0xffff, 0, 0, 8, 0x457d70, 0x0, 0, scene_b2_c51, 0, ""}, /* si_succeed */
+    {1, 0, 0xffff, 0xffff, 0, 0, 8, 0x457d50, 0x0, 0, scene_b2_c52, 0, ""}, /* si_fail */
+    {1, 0, 0xffff, 0xffff, 0, 0, 8, 0x455eb0, 0x0, 0, scene_b2_c53, 0, ""}, /* si_set_shields */
+    {1, 0, 0xffff, 0xffff, 0, 0, 8, 0x456060, 0x0, 0, scene_b2_c54, 0, ""}, /* si_set_crew */
+    {1, 0, 0xffff, 0xffff, 0, 0, 8, 0x456280, 0x0, 0, scene_b2_c55, 0, ""}, /* si_set_special */
+    {1, 0, 0xffff, 0xffff, 0, 0, 8, 0x4c8be0, 0x0, 0, scene_b2_c56, 0, ""}, /* fn_repair_all */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 452, 0, 0, ""}, /* craft_max_crew */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 456, 0, 0, ""}, /* craft_shields */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 460, 0, 0, ""}, /* craft_shields_max */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 476, 0, 0, ""}, /* craft_crew */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 480, 0, 0, ""}, /* craft_systems */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 0, 0, 0, ""}, /* sys_online */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 1, 0, 0, ""}, /* sys_held_off */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 4, 0, 0, ""}, /* sys_max_hp */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 24, 0, 0, ""}, /* sys_hp */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 48, 0, 0, ""}, /* sys_size */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x6b3e2c, 0x0, 0, 0, 0, ""}, /* vt_craft_instance */
+    {1, 0, 0x45, 0x43, 14, 0, 0, 0x0, 0x0, 0, 0, 0, ""}, /* slot_inst_update */
+    {1, 0, 0xffff, 0xffff, 0, 0, 8, 0x4cb390, 0x0, 0, scene_b2_c69, 0, ""}, /* fn_inst_update */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 156, 0, 0, ""}, /* inst_sys_shown */
+    {1, 0, 0xffff, 0xffff, 0, 0, 8, 0x6593c0, 0x0, 0, scene_b2_c71, 0, ""}, /* fn_prj_set_name */
+    {1, 0, 0xffff, 0xffff, 0, 0, 6, 0x664850, 0x0, 0, scene_b2_c72, 0, ""}, /* fn_weapon_find */
+    {1, 0, 0xffff, 0xffff, 0, 0, 8, 0x4c3820, 0x0, 0, scene_b2_c73, 0, ""}, /* fn_fire_at_special */
+    {1, 0, 0xffff, 0xffff, 0, 0, 8, 0x4c3b20, 0x0, 0, scene_b2_c74, 0, ""}, /* fn_fire_special */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 360, 0, 0, ""}, /* craft_special_max */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 364, 0, 0, ""}, /* craft_special */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 296, 0, 0, ""}, /* craft_carrier */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 12, 0, 0, ""}, /* carrier_weapons */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 16, 0, 0, ""}, /* carrier_weapons_end */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 4, 0, 0, ""}, /* weapon_class */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 32, 0, 0, ""}, /* weapon_vt_can_fire */
+    {1, 0, 0xffff, 0xffff, 0, 0, 8, 0x4d1af0, 0x0, 0, scene_b2_c82, 0, ""}, /* fn_set_command_obj */
+    {1, 0, 0xffff, 0xffff, 0, 0, 8, 0x4d1a40, 0x0, 0, scene_b2_c83, 0, ""}, /* fn_set_command */
+    {1, 0, 0xffff, 0xffff, 0, 0, 8, 0x4d1b50, 0x0, 0, scene_b2_c84, 0, ""}, /* fn_set_command_at */
+    {1, 0, 0xffff, 0xffff, 0, 0, 8, 0x4d4630, 0x0, 0, scene_b2_c85, 0, ""}, /* fn_dq_command */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 3, 0, 0, ""}, /* cmd_stop */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 4, 0, 0, ""}, /* cmd_go */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 42, 0, 0, ""}, /* cmd_set_formation */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 43, 0, 0, ""}, /* cmd_go_warp */
+    {1, 0, 0xffff, 0xffff, 0, 0, 8, 0x4d1cb0, 0x0, 0, scene_b2_c90, 0, ""}, /* fn_set_command_build */
+    {1, 0, 0xffff, 0xffff, 0, 0, 8, 0x4cd370, 0x0, 0, scene_b2_c91, 0, ""}, /* fn_class_find */
+    {1, 0, 0xffff, 0xffff, 0, 0, 8, 0x4988d0, 0x0, 0, scene_b2_c92, 0, ""}, /* fn_team_add_res */
+    {1, 0, 0xffff, 0xffff, 0, 0, 8, 0x496340, 0x0, 0, scene_b2_c93, 0, ""}, /* fn_team_get */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 25, 0, 0, ""}, /* cmd_build */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 12, 0, 0, ""}, /* max_team */
+    {1, 0, 0xffff, 0xffff, 0, 0, 8, 0x4d03e0, 0x0, 0, scene_b2_c96, 0, ""}, /* fn_cloak_now */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 264, 0, 0, ""}, /* obj_cloak */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 44, 0, 0, ""}, /* cloak_request */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 60, 0, 0, ""}, /* cloak_state */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x6b26a8, 0x0, 0, 0, 0, ""}, /* vt_freighter */
+    {1, 0, 0xffff, 0xffff, 0, 0, 8, 0x4b16f0, 0x0, 0, scene_b2_c101, 0, ""}, /* fn_freighter_load */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 600, 0, 0, ""}, /* freighter_amount */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 604, 0, 0, ""}, /* freighter_kind */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x6b2b3c, 0x0, 0, 0, 0, ""}, /* vt_planet */
+    {1, 0, 0xffff, 0xffff, 0, 0, 8, 0x4b5660, 0x0, 0, scene_b2_c105, 0, ""}, /* fn_pl_start_colony */
+    {1, 0, 0xffff, 0xffff, 0, 0, 8, 0x4b5970, 0x0, 0, scene_b2_c106, 0, ""}, /* fn_pl_set_pop */
+    {1, 0, 0xffff, 0xffff, 0, 0, 8, 0x4b5550, 0x0, 0, scene_b2_c107, 0, ""}, /* fn_pl_max_pop */
+    {1, 0, 0xffff, 0xffff, 0, 0, 8, 0x4b5150, 0x0, 0, scene_b2_c108, 0, ""}, /* fn_pl_neutralize */
+    {1, 0, 0xffff, 0xffff, 0, 0, 8, 0x4c83e0, 0x0, 0, scene_b2_c109, 0, ""}, /* fn_craft_set_crew */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 580, 0, 0, ""}, /* team_race */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 1106, 0, 0, ""}, /* race_city_name */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 684, 0, 0, ""}, /* pl_population */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 708, 0, 0, ""}, /* pl_shown_race */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 712, 0, 0, ""}, /* pl_shown_pop */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x739000, 0x0, 0, 0, 0, ""}, /* tech_trees */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 152, 0, 0, ""}, /* tech_tree_size */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 8, 0, 0, ""}, /* tech_max_team */
+    {1, 0, 0xffff, 0xffff, 0, 0, 8, 0x4999e0, 0x0, 0, scene_b2_c118, 0, ""}, /* fn_tech_find */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 4, 0, 0, ""}, /* tech_available */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 12, 0, 0, ""}, /* tech_possible */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x771fac, 0x0, 0, 0, 0, ""}, /* ordnance_list */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x7367c4, 0x0, 0, 0, 0, ""}, /* explosion_list */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 52, 0, 0, ""}, /* ord_class */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 92, 0, 0, ""}, /* ord_owner */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 96, 0, 0, ""}, /* ord_target */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 336, 0, 0, ""}, /* ord_class_prj */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x6593a0, 0x0, 0, 0, 0, ""}, /* fn_prj_get_odf */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 52, 0, 0, ""}, /* exp_radius */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x6afbd4, 0x0, 0, 0, 0, ""}, /* vt_fireball */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x6afdac, 0x0, 0, 0, 0, ""}, /* vt_shockwave */
+    {1, 0, 0xffff, 0xffff, 0, 0, 7, 0x4cfd50, 0x0, 0, scene_b2_c131, 0, ""}, /* fn_entity_transform */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 4, 0, 0, ""}, /* list_head */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 0, 0, 0, ""}, /* node_next */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 8, 0, 0, ""}, /* node_value */
+    {1, 0, 0xffff, 0xffff, 0, 0, 8, 0x65e1b0, 0x0, 0, scene_b2_c135, 0, ""}, /* fn_random_ctor */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x7b0fac, 0x0, 0, 0, 0, ""}, /* g_random */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x7b0fa8, 0x0, 0, 0, 0, ""}, /* g_mission_random */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x7300c4, 0x0, 0, 0, 0, ""}, /* g_async_random */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 9, 0, 0, ""}, /* random_log */
+    {1, 0, 0x8d, 0xffff, 0, 0, 0, 0x485159, 0x0, 0, 0, 0, ""}, /* site_preload_stars */
+    {1, 0, 0xffff, 0xffff, 0, 0, 6, 0x59ac00, 0x0, 0, scene_b2_c141, 0, ""}, /* fn_starfield_init */
+    {1, 0, 0x8f, 0xffff, 0, 0, 0, 0x4834a3, 0x0, 0, 0, 0, ""}, /* site_game_speed */
+    {1, 0, 0xffff, 0xffff, 0, 0, 6, 0x604700, 0x0, 0, scene_b2_c143, 0, ""}, /* fn_game_speed */
+    {1, 0, 0xffff, 0xffff, 0, 0, 3, 0x4834a8, 0x0, 0, scene_b2_c144, 0, ""}, /* step_product */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 8, 0, 0, ""}, /* step_ms_arg */
+    {1, 0, 0xffff, 0xffff, 0, 0, 8, 0x48b100, 0x0, 0, scene_b2_c146, 0, ""}, /* fn_race_find */
+    {1, 0, 0x92, 0xffff, 0, 0, 0, 0x4897ad, 0x0, 0, 0, 0, ""}, /* site_race_1 */
+    {1, 0, 0x92, 0xffff, 0, 0, 0, 0x489872, 0x0, 0, 0, 0, ""}, /* site_race_2 */
+    {1, 0, 0xffff, 0xffff, 0, 0, 8, 0x5061e0, 0x0, 0, scene_b2_c149, 0, ""}, /* fn_overlay_add */
+    {1, 0, 0x95, 0xffff, 0, 0, 0, 0x455081, 0x0, 0, 0, 0, ""}, /* site_show_title */
+    {1, 0, 0x95, 0xffff, 0, 0, 0, 0x45510c, 0x0, 0, 0, 0, ""}, /* site_show_subtitle */
+    {1, 0, 0xffff, 0xffff, 0, 0, 4, 0x4586c0, 0x0, 0, scene_b2_c152, 0, ""}, /* music_start */
+    {1, 0, 0xffff, 0xffff, 0, 0, 4, 0x463680, 0x0, 0, scene_b2_c153, 0, ""}, /* music_new_track */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x7b0fc8, 0x0, 0, 0, 0, ""}, /* sim_time */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x763370, 0x0, 0, 0, 0, ""}, /* camera_manager */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x6b46c0, 0x0, 0, 0, 0, ""}, /* vt_tactical */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x6b4598, 0x0, 0, 0, 0, ""}, /* vt_parabolic */
+    {1, 0, 0xa0, 0x9c, 17, 0, 0, 0x0, 0x0, 0, 0, 0, ""}, /* slot_zoom_tactical */
+    {1, 0, 0xa1, 0x9d, 17, 0, 0, 0x0, 0x0, 0, 0, 0, ""}, /* slot_zoom_parabolic */
+    {1, 0, 0xffff, 0xffff, 0, 0, 9, 0x4e4db0, 0x0, 0, scene_b2_c160, 0, ""}, /* fn_zoom_tactical */
+    {1, 0, 0xffff, 0xffff, 0, 0, 9, 0x4dfcc0, 0x0, 0, scene_b2_c161, 0, ""}, /* fn_zoom_parabolic */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 212, 0, 0, ""}, /* tact_zoom */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 84, 0, 0, ""}, /* para_height */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x6b46a4, 0x0, 0, 0, 0, ""}, /* tact_zoom_min */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x6b46a8, 0x0, 0, 0, 0, ""}, /* tact_zoom_max */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x709a20, 0x0, 0, 0, 0, ""}, /* para_height_min */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x709a1c, 0x0, 0, 0, 0, ""}, /* para_height_max */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x763650, 0x0, 0, 0, 0, ""}, /* tactical_camera */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 152, 0, 0, ""}, /* camera_interest */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x768e3c, 0x0, 0, 0, 0, ""}, /* overview_ptr */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x768e40, 0x0, 0, 0, 0, ""}, /* overview */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 144, 0, 0, ""}, /* ov_vt_select */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 148, 0, 0, ""}, /* ov_vt_select_num */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 152, 0, 0, ""}, /* ov_vt_select_list */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 332, 0, 0, ""}, /* ov_ship_groups */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 452, 0, 0, ""}, /* ov_station_groups */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 12, 0, 0, ""}, /* group_size */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 0, 0, 0, ""}, /* group_list */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 0, 0, 0, ""}, /* list_array_count */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 24, 0, 0, ""}, /* list_array_items */
+    {1, 0, 0xffff, 0xffff, 0, 0, 8, 0x4b7b70, 0x0, 0, scene_b2_c181, 0, ""}, /* fn_queue_size */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 780, 0, 0, ""}, /* ov_waypoint_key */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x761084, 0x0, 0, 0, 0, ""}, /* object_list */
+    {1, 0, 0xffff, 0xffff, 0, 0, 4, 0x4d5620, 0x0, 0, scene_b2_c184, 0, ""}, /* fn_odf_name */
+    {1, 0, 0xffff, 0xffff, 0, 0, 8, 0x4d0060, 0x0, 0, scene_b2_c185, 0, ""}, /* fn_user_team */
+    {1, 0, 0xffff, 0xffff, 0, 0, 2, 0x6731a0, 0x0, 0, scene_b2_c186, 0, ""}, /* fn_dyn_cast */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x6eee98, 0x0, 0, 0, 0, ""}, /* td_game_object_class */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x6eee08, 0x0, 0, 0, 0, ""}, /* td_craft_class */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x700c08, 0x0, 0, 0, 0, ""}, /* td_planet_class */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 525, 0, 0, ""}, /* cls_station */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 72, 0, 0, ""}, /* obj_label */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 112, 0, 0, ""}, /* obj_vt_class_name */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 348, 0, 0, ""}, /* obj_hull */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 352, 0, 0, ""}, /* obj_hull_max */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 270, 0, 0, ""}, /* obj_selected */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 4096, 0, 0, ""}, /* objects_max */
+    {1, 0, 0xffff, 0xffff, 0, 0, 8, 0x64f250, 0x0, 0, scene_b2_c197, 0, ""}, /* fn_debug_system_cleanup */
+};
+static const A2EBlock scene_b2_blocked[] = {
+    {12, "CraftInstance::Update", "is changed by fo-roots-5.0Z11 (not yet verified)", "Stands down: CraftInstance::Update is changed by fo-roots-5.0Z11, not yet verified"},
+    {13, "Craft::FireAtSpecial", "is changed by fo-roots-5.0Z11 (not yet verified)", "Stands down: Craft::FireAtSpecial is changed by fo-roots-5.0Z11, not yet verified"},
+    {24, "Entity::Get", "is off in fo-roots-5.0Z11: Roots answers the technology tree from a tree of its own", "Stands down: off in fo-roots-5.0Z11: Roots answers the technology tree from a tree of its own"},
+    {0xffff, 0, 0, 0}
+};
+static const A2ECrc scene_b2_fcrc[] = {
+    {".text", 0xf16fe576},
+    {".test", 0xdcb823b3},
+    {0, 0}
+};
+static const A2EModule scene_b2_mods[] = {
+    {"FleetOpsHook.dll", 0xc3bbf0c2},
+    {0, 0}
+};
+static const A2EBlock scene_b2_blocked_mod[] = {
+    {4, "DisplayInterface::SetInterfaceState", "is patched by FleetOpsHook.dll, which is not the profiled one", "Stands down: DisplayInterface::SetInterfaceState is patched by FleetOpsHook.dll, which is not the profiled one"},
+    {6, "ST3D_Sprite::DrawScaled2D", "is patched by FleetOpsHook.dll, which is not the profiled one", "Stands down: ST3D_Sprite::DrawScaled2D is patched by FleetOpsHook.dll, which is not the profiled one"},
+    {8, "DisplayInterface::TooltipOn", "is patched by FleetOpsHook.dll, which is not the profiled one", "Stands down: DisplayInterface::TooltipOn is patched by FleetOpsHook.dll, which is not the profiled one"},
+    {9, "DisplayInterface::MouseOn", "is patched by FleetOpsHook.dll, which is not the profiled one", "Stands down: DisplayInterface::MouseOn is patched by FleetOpsHook.dll, which is not the profiled one"},
+    {10, "ShieldEffect::CreateShieldHit", "is patched by FleetOpsHook.dll, which is not the profiled one", "Stands down: ShieldEffect::CreateShieldHit is patched by FleetOpsHook.dll, which is not the profiled one"},
+    {27, "Starfield_Initialize", "is patched by FleetOpsHook.dll, which is not the profiled one", "Stands down: Starfield_Initialize is patched by FleetOpsHook.dll, which is not the profiled one"},
+    {28, "getGameSpeedModifier", "is patched by FleetOpsHook.dll, which is not the profiled one", "Stands down: getGameSpeedModifier is patched by FleetOpsHook.dll, which is not the profiled one"},
+    {0xffff, 0, 0, 0}
+};
 static const A2EBuild scene_builds[] = {
     {"gog-1.1", "armada2/gog-1.1", "Armada2.exe", 0x3c4c76bd, 0x3fa000, 0xa1a8a321, 0x400000, scene_b0_entries, scene_b0_blocked, 0, 198, scene_b0_fcrc, 0, scene_b0_mods, 0, scene_b0_blocked_mod, 0, 198},
     {"fo-roots-5.0Z11", "armada2/fo-roots-5.0Z11", "ArmadaL.exe", 0x3c4c76bd, 0x405000, 0xca07c55a, 0x400000, scene_b1_entries, scene_b1_blocked, 3, 179, scene_b1_fcrc, 2, scene_b1_mods, 1, scene_b1_blocked_mod, 8, 148},
+    {"fo-roots-5.0Z12", "armada2/fo-roots-5.0Z12", "ArmadaL.exe", 0x3c4c76bd, 0x405000, 0xca07c55a, 0x400000, scene_b2_entries, scene_b2_blocked, 3, 179, scene_b2_fcrc, 2, scene_b2_mods, 1, scene_b2_blocked_mod, 7, 158},
 };
 
 static A2E_U8 scene_hook_state[41];
@@ -1559,7 +1855,7 @@ static char scene_notes[41][A2E_NOTE_MAX + 1];
 
 static const A2ETable SCENE_ENGINE = {
     "armada2", "scene",
-    scene_syms, 198, scene_hooks, 41, scene_builds, 2, 0,
+    scene_syms, 198, scene_hooks, 41, scene_builds, 3, 0,
     scene_vars, scene_hook_state, scene_sym_flags, scene_sym_addr, scene_notes
 };
 

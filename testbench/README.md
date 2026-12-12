@@ -217,6 +217,20 @@ from `games/fo-roots.toml` (FO-1, `PLAN-FLEETOPS.md`). A session records its gam
 `session.json`, so `drive` and `session stop` on it need no `--game`. What differs from
 Armada II, all read from the descriptor:
 
+- **The install and its own prefix are found where Heroic records them** (`a2env.py`,
+  `heroic_install()`): the sideloaded app's folder and its `GamesConfig` prefix, by the
+  descriptor's `install.heroic` app names, before the default folder names; `A2_GAME` and
+  `A2_PREFIX` (or a `[fo-roots]` section of `~/.config/armada2-refit.conf`) override both.
+  A clone fails with the variable to set when either is missing. **Roots needs its own
+  prefix**: with another game's, the main menu runs but the skirmish set-up screen draws an
+  empty panel (#1806 in STA64).
+- **Launched as Roots' launcher launches it.** `FleetOps.exe`, which Heroic starts, only
+  calls `CreateProcess` on `Data\ArmadaL.exe` with its own command line and `Data\` as
+  the working folder, and exits (read from the launcher, 2026-12-12). The bench starts
+  `Data/ArmadaL.exe` itself in `Data/`, with the arguments the scenario gives; the one
+  difference is the first word of the command line (ArmadaL's own path, not the
+  launcher's), which the engine skips.
+
 - **Nothing is installed.** The descriptor lists no layers, so the clone is the user's
   install as it ships (no stock cache, no `a2mod`, no `./install`): DxWrapper's `d3d8.dll`,
   then DXVK's `d3d9.dll`, as Heroic launches it. `--mod`, `--install`, `--layers` and
@@ -289,7 +303,9 @@ the map (decisions 420 to 439 of `PLAN-FLEETOPS.md`):
 - **What does not work: a multiplayer map named bare** (`-nointro Battlezone1v1.bzn`).
   `SetupDefaultGame` always makes a mission game (`GameTypeDLLMission`); it marks the free
   start locations as computer players, but nobody gets starting units, and the player's
-  race is random (its start locations name none; one run drew the Observer).
+  race is random (its start locations name none; one run drew the Observer). **For a scene
+  that is the empty stage it wants**: no units, no AI and no script, with `Race=` pinning the
+  player's race (`scene/scenes/fo-duel.ini` on `Battlezone1v1.bzn`, below).
 - **Arguments with spaces** go in double quotes (`Launch: -nointro "Blue Skies.bzn"`,
   `drive launch -nointro "Blue Skies.bzn"`); the bench keeps backslashes as typed.
 - **The race on Roots is spelled as Roots' `races.odf` spells it**: `unitedfederation`,
@@ -298,12 +314,26 @@ the map (decisions 420 to 439 of `PLAN-FLEETOPS.md`):
   exact match), so `Race=federation` in a scene gives the observer's HUD.
 
 **Scenes on Roots.** `Scene.asi` reads its engine knowledge from the symbol profiles
-(`profiles/gog-1.1/scene.toml`, inherited by `fo-roots-5.0Z11`), so on Roots each of its
+(`profiles/gog-1.1/scene.toml`, inherited by `fo-roots-5.0Z11` and by `fo-roots-5.0Z12`,
+which inherits 5.0Z11), so on Roots each of its
 parts runs or stands down by the build's marks, as the shipped plugins' hooks do, and it
 reads and calls what FleetOpsHook replaced through the engine's own entries (the
-overview's `Select`, FleetOpsHook's with its cap of 30), never writing it. It loads
-through the ASI loader, so a Roots scene needs `Layers: display asiloader` (or more), and
-goes into `Data/`. `Setup: testbench/scene/bench-setup.sh game` is the harness alone on
+overview's `Select`, FleetOpsHook's with its cap of 30), never writing it. It goes into
+`Data/`, and the scene's installers (`scene/install`, `scene/bench-setup.sh`) see that
+something loads it (`testbench/asi-loader.sh`): on Roots as it ships, DxWrapper's own
+plugin loading (`[Plugins] LoadPlugins=1` in the clone's `dxwrapper.ini`; the Ultimate
+ASI Loader beside DxWrapper kills Roots at start, `c0000409`, in 5.0Z11 and 5.0Z12 alike),
+and elsewhere the vendored ASI loader where the clone has none. So a scene runs on the
+game as shipped, DxWrapper and DXVK drawing it, with no layer of ours:
+
+    SCENE=fo-duel ./a2test --game fo-roots session start --res 1280x960 \
+        --install testbench/scene --args '-nointro Battlezone1v1.bzn'
+
+**5.0Z12 imports its Direct3D 8 as `d3dw.dll`** (DxWrapper's stub, renamed; 5.0Z11
+imported `d3d8.dll`), so Display8 put in as `d3d8.dll` (`Layers: display ...`) is never
+loaded there and the ASI loader layer then sits beside DxWrapper, which kills the game:
+the layers' scenarios (`fo-display8`, `fo-render3d-*`, `fo-ui-*`, `fo-qol-*`) run on 5.0Z11
+only until the display layer learns the new slot. `Setup: testbench/scene/bench-setup.sh game` is the harness alone on
 whatever map the game loaded: the object list, selection and orders by id, the camera,
 pause, seed and step (`scene/README.md`; `scenarios/README.md`, "Objects").
 On Roots' first allied tutorial 36 of its 39 hooks are ready; `scene.damage`

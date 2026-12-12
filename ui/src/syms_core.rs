@@ -264,6 +264,74 @@ pub const BUILDS: &[a2engine::Build] = &[
         ],
         n_resolved_mod: 32,
     },
+    a2engine::Build {
+        name: "fo-roots-5.0Z12",
+        key: "armada2/fo-roots-5.0Z12",
+        exe: "ArmadaL.exe",
+        timestamp: 0x3c4c76bd,
+        image_size: 0x405000,
+        sections: 0xca07c55a,
+        image_base: 0x400000,
+        n_resolved: 40,
+        content: "fleetops",
+        entries: &[
+            a2engine::Entry { present: true, addr: 0x7ad508, end: 0x0, target: 0xffff, vtable: 0xffff, index: 0, chain: false, check: &[], mask: &[], section: "", count: 0, value: 0 }, // core_storm3d
+            a2engine::Entry { present: true, addr: 0x0, end: 0x0, target: 0xffff, vtable: 0xffff, index: 0, chain: false, check: &[], mask: &[], section: "", count: 0, value: 192 }, // core_storm3d_device_index
+            a2engine::Entry { present: true, addr: 0x0, end: 0x0, target: 0xffff, vtable: 0xffff, index: 0, chain: false, check: &[], mask: &[], section: "", count: 0, value: 204 }, // core_storm3d_devices
+            a2engine::Entry { present: true, addr: 0x0, end: 0x0, target: 0xffff, vtable: 0xffff, index: 0, chain: false, check: &[], mask: &[], section: "", count: 0, value: 144 }, // core_dx8_d3d8_device
+            a2engine::Entry { present: true, addr: 0x51d3c0, end: 0x0, target: 0xffff, vtable: 0xffff, index: 0, chain: false, check: &[], mask: &[], section: "", count: 0, value: 0 }, // core_chat_render
+            a2engine::Entry { present: true, addr: 0x598a16, end: 0x0, target: 0x4, vtable: 0xffff, index: 0, chain: false, check: &[], mask: &[], section: "", count: 0, value: 0 }, // core_site_chat
+            a2engine::Entry { present: true, addr: 0x621a90, end: 0x0, target: 0xffff, vtable: 0xffff, index: 0, chain: false, check: &[], mask: &[], section: "", count: 0, value: 0 }, // core_trifan_flush
+            a2engine::Entry { present: true, addr: 0x0, end: 0x0, target: 0xffff, vtable: 0xffff, index: 0, chain: false, check: &[], mask: &[], section: "", count: 0, value: 228 }, // core_dx8_trifan
+            a2engine::Entry { present: true, addr: 0x6bc6ac, end: 0x0, target: 0xffff, vtable: 0xffff, index: 0, chain: false, check: &[], mask: &[], section: "", count: 0, value: 0 }, // core_dx8_vtable
+            a2engine::Entry { present: true, addr: 0x624630, end: 0x0, target: 0xffff, vtable: 0xffff, index: 0, chain: false, check: &[], mask: &[], section: "", count: 0, value: 0 }, // core_refresh_display
+            a2engine::Entry { present: true, addr: 0x0, end: 0x0, target: 0x9, vtable: 0x8, index: 26, chain: false, check: &[], mask: &[], section: "", count: 0, value: 0 }, // core_slot_refresh
+            a2engine::Entry { present: true, addr: 0x0, end: 0x0, target: 0xffff, vtable: 0xffff, index: 0, chain: false, check: &[], mask: &[], section: "", count: 0, value: 96 }, // core_dx8_cursor
+            a2engine::Entry { present: true, addr: 0x0, end: 0x0, target: 0xffff, vtable: 0xffff, index: 0, chain: false, check: &[], mask: &[], section: "", count: 0, value: 224 }, // core_dx8_synchronous
+            a2engine::Entry { present: true, addr: 0x0, end: 0x0, target: 0xffff, vtable: 0xffff, index: 0, chain: false, check: &[], mask: &[], section: "", count: 0, value: 8 }, // core_element_name
+            a2engine::Entry { present: true, addr: 0x63ada0, end: 0x0, target: 0xffff, vtable: 0xffff, index: 0, chain: false, check: &[], mask: &[], section: "", count: 0, value: 0 }, // core_draw_scaled_2d
+            a2engine::Entry { present: true, addr: 0x6246fa, end: 0x0, target: 0xe, vtable: 0xffff, index: 0, chain: true, check: &[], mask: &[], section: "", count: 0, value: 0 }, // core_site_cursor_draw
+            a2engine::Entry { present: true, addr: 0x7ad6e8, end: 0x0, target: 0xffff, vtable: 0xffff, index: 0, chain: false, check: &[], mask: &[], section: "", count: 0, value: 0 }, // core_scale_2d
+            a2engine::Entry { present: true, addr: 0x0, end: 0x0, target: 0xffff, vtable: 0xffff, index: 0, chain: false, check: &[], mask: &[], section: "", count: 0, value: 48 }, // core_sprite_origin_x
+            a2engine::Entry { present: true, addr: 0x625dd9, end: 0x0, target: 0xffff, vtable: 0xffff, index: 0, chain: false, check: &[0xd8, 0x4e, 0x18], mask: &[], section: "", count: 0, value: 0 }, // core_site_hw_scale
+            a2engine::Entry { present: true, addr: 0x4638af, end: 0x0, target: 0xffff, vtable: 0xffff, index: 0, chain: false, check: &[0xff, 0x15, 0xa0, 0x82, 0x7b, 0x00], mask: &[], section: "", count: 0, value: 0 }, // core_bink_copy_site
+            a2engine::Entry { present: true, addr: 0x7b82a0, end: 0x0, target: 0xffff, vtable: 0xffff, index: 0, chain: false, check: &[], mask: &[], section: "", count: 0, value: 0 }, // core_bink_copy_import
+            a2engine::Entry { present: true, addr: 0x4dd670, end: 0x0, target: 0xffff, vtable: 0xffff, index: 0, chain: false, check: &[], mask: &[], section: "", count: 0, value: 0 }, // core_process_keys
+            a2engine::Entry { present: true, addr: 0x488869, end: 0x0, target: 0x15, vtable: 0xffff, index: 0, chain: false, check: &[], mask: &[], section: "", count: 0, value: 0 }, // core_site_keys
+            a2engine::Entry { present: true, addr: 0x4dd709, end: 0x0, target: 0xffff, vtable: 0xffff, index: 0, chain: false, check: &[0xff, 0x15, 0xd4, 0x81, 0x7b, 0x00], mask: &[], section: "", count: 0, value: 0 }, // core_site_keys_peek
+            a2engine::Entry { present: true, addr: 0x4de250, end: 0x0, target: 0xffff, vtable: 0xffff, index: 0, chain: false, check: &[], mask: &[], section: "", count: 0, value: 0 }, // core_process_mouse
+            a2engine::Entry { present: true, addr: 0x488952, end: 0x0, target: 0x18, vtable: 0xffff, index: 0, chain: false, check: &[], mask: &[], section: "", count: 0, value: 0 }, // core_site_mouse
+            a2engine::Entry { present: true, addr: 0x4de260, end: 0x0, target: 0xffff, vtable: 0xffff, index: 0, chain: false, check: &[0x8b, 0x1d, 0xd4, 0x81, 0x7b, 0x00], mask: &[], section: "", count: 0, value: 0 }, // core_site_mouse_peek
+            a2engine::Entry { present: true, addr: 0x4dd670, end: 0x0, target: 0xffff, vtable: 0xffff, index: 0, chain: false, check: &[0x55, 0x8b, 0xec, 0x83, 0xec, 0x1c], mask: &[], section: "", count: 0, value: 0 }, // core_keys_entry
+            a2engine::Entry { present: true, addr: 0x4de250, end: 0x0, target: 0xffff, vtable: 0xffff, index: 0, chain: false, check: &[0x55, 0x8b, 0xec, 0x83, 0xec, 0x1c], mask: &[], section: "", count: 0, value: 0 }, // core_mouse_entry
+            a2engine::Entry { present: true, addr: 0x0, end: 0x0, target: 0xffff, vtable: 0xffff, index: 0, chain: false, check: &[], mask: &[], section: "", count: 0, value: 1 }, // core_input_at_callee
+            a2engine::Entry { present: true, addr: 0x0, end: 0x0, target: 0xffff, vtable: 0xffff, index: 0, chain: false, check: &[], mask: &[], section: "", count: 0, value: 6 }, // core_input_moved
+            a2engine::Entry { present: true, addr: 0x62bc70, end: 0x0, target: 0xffff, vtable: 0xffff, index: 0, chain: false, check: &[], mask: &[], section: "", count: 0, value: 0 }, // core_get_window_handle
+            a2engine::Entry { present: true, addr: 0x624760, end: 0x0, target: 0xffff, vtable: 0xffff, index: 0, chain: false, check: &[], mask: &[], section: "", count: 0, value: 0 }, // core_destroy_render_surfaces
+            a2engine::Entry { present: true, addr: 0x0, end: 0x0, target: 0x20, vtable: 0x8, index: 28, chain: true, check: &[], mask: &[], section: "", count: 0, value: 0 }, // core_slot_destroy
+            a2engine::Entry { present: true, addr: 0x763308, end: 0x0, target: 0xffff, vtable: 0xffff, index: 0, chain: false, check: &[], mask: &[], section: "", count: 0, value: 0 }, // core_mouse_buttons
+            a2engine::Entry { present: true, addr: 0x763350, end: 0x0, target: 0xffff, vtable: 0xffff, index: 0, chain: false, check: &[], mask: &[], section: "", count: 0, value: 0 }, // core_mouse_held
+            a2engine::Entry { present: true, addr: 0x7b7c58, end: 0x0, target: 0xffff, vtable: 0xffff, index: 0, chain: false, check: &[], mask: &[], section: "", count: 0, value: 0 }, // core_imp_ss_ctor
+            a2engine::Entry { present: true, addr: 0x7b7db0, end: 0x0, target: 0xffff, vtable: 0xffff, index: 0, chain: false, check: &[], mask: &[], section: "", count: 0, value: 0 }, // core_imp_ss_str
+            a2engine::Entry { present: true, addr: 0x7b7ea8, end: 0x0, target: 0xffff, vtable: 0xffff, index: 0, chain: false, check: &[], mask: &[], section: "", count: 0, value: 0 }, // core_imp_ss_dtor
+            a2engine::Entry { present: true, addr: 0x7b7dc0, end: 0x0, target: 0xffff, vtable: 0xffff, index: 0, chain: false, check: &[], mask: &[], section: "", count: 0, value: 0 }, // core_imp_str_dtor
+            a2engine::Entry { present: true, addr: 0x7b0fc8, end: 0x0, target: 0xffff, vtable: 0xffff, index: 0, chain: false, check: &[], mask: &[], section: "", count: 0, value: 0 }, // core_sim_time
+            a2engine::Entry { present: true, addr: 0x0, end: 0x0, target: 0xffff, vtable: 0xffff, index: 0, chain: false, check: &[], mask: &[], section: "", count: 0, value: 56 }, // core_sprite_uv
+            a2engine::Entry { present: true, addr: 0x0, end: 0x0, target: 0xffff, vtable: 0xffff, index: 0, chain: false, check: &[], mask: &[], section: "", count: 0, value: 88 }, // core_sprite_texture
+        ],
+        blocked: &[
+            a2engine::Block { hook: 4, symbol: "ST3D_DeviceDirectX8::SetCursor", why: "is changed by fo-roots-5.0Z11 (not yet verified)", note: "Stands down: ST3D_DeviceDirectX8::SetCursor is changed by fo-roots-5.0Z11, not yet verified" },
+            a2engine::Block { hook: 5, symbol: "NextBinkFrame", why: "is changed by fo-roots-5.0Z12 (not yet verified)", note: "Stands down: NextBinkFrame is changed by fo-roots-5.0Z12, not yet verified" },
+        ],
+        file_crc: &[a2engine::FileCrc { section: ".text", crc: 0xf16fe576 }, a2engine::FileCrc { section: ".test", crc: 0xdcb823b3 }],
+        modules: &[a2engine::Module { name: "FleetOpsHook.dll", text_crc: 0xc3bbf0c2 }],
+        blocked_mod: &[
+            a2engine::Block { hook: 1, symbol: "ChatDisplay::Render", why: "is patched by FleetOpsHook.dll, which is not the profiled one", note: "Stands down: ChatDisplay::Render is patched by FleetOpsHook.dll, which is not the profiled one" },
+            a2engine::Block { hook: 3, symbol: "ST3D_Sprite::DrawScaled2D", why: "is patched by FleetOpsHook.dll, which is not the profiled one", note: "Stands down: ST3D_Sprite::DrawScaled2D is patched by FleetOpsHook.dll, which is not the profiled one" },
+            a2engine::Block { hook: 9, symbol: "ST3D_DeviceDirectX8::DestroyRenderSurfaces", why: "is patched by FleetOpsHook.dll, which is not the profiled one", note: "Stands down: ST3D_DeviceDirectX8::DestroyRenderSurfaces is patched by FleetOpsHook.dll, which is not the profiled one" },
+        ],
+        n_resolved_mod: 30,
+    },
 ];
 
 static HOOK_STATE: [core::sync::atomic::AtomicU64; 13] = [const { core::sync::atomic::AtomicU64::new(0) }; 13];
