@@ -128,6 +128,12 @@ doc = "The overview's waypoint-key binding pointed at a state of ours while held
 [hook.objects]
 doc = "GameObject::objectList walked read-only into Scene.objects.jsonl (`objects`)"
 
+[hook.bank]
+doc = "Team::GetResource read for a team's bank, read-only (`bank`)"
+
+[hook.autonomy]
+doc = "Craft::Get{Movement,SpecialWeapon}Autonomy read for `state` marks; SetMovementAutonomy for `autonomy`"
+
 [hook.windowed]
 doc = "Debug_SystemCleanup, as the engine's assert and exception handlers call it: a new windowed device (`windowed`)"
 
@@ -934,7 +940,39 @@ symbol = "Team::GetTeam"
 kind = "fn"
 addr = 0x496340
 check = "55 8b ec 8b 45 08 8b 04"
-used_by = ["build_order", "colonize"]
+used_by = ["build_order", "colonize", "bank"]
+
+[[sym]]
+id = "fn_get_move_autonomy"
+symbol = "Craft::GetMovementAutonomy"
+kind = "fn"
+addr = 0x4c9b40
+check = "8b 41 44 6a 00 68 58 13"
+used_by = ["autonomy"]
+
+[[sym]]
+id = "fn_set_move_autonomy"
+symbol = "Craft::SetMovementAutonomy"
+kind = "fn"
+addr = 0x4c9b70
+check = "55 8b ec 8b 41 44 6a 00"
+used_by = ["autonomy"]
+
+[[sym]]
+id = "fn_get_spw_autonomy"
+symbol = "Craft::GetSpecialWeaponAutonomy"
+kind = "fn"
+addr = 0x4c9ae0
+check = "8b 41 44 6a 00 68 58 13"
+used_by = ["autonomy"]
+
+[[sym]]
+id = "fn_team_get_resource"
+symbol = "Team::GetResource"
+kind = "fn"
+addr = 0x498b00
+check = "55 8b ec 8b 45 08"
+used_by = ["bank"]
 
 [[sym]]
 id = "cmd_build"
@@ -948,7 +986,7 @@ id = "max_team"
 symbol = "max_team"
 kind = "value"
 value = 0xc
-used_by = ["build_order", "colonize"]
+used_by = ["build_order", "colonize", "bank"]
 
 [[sym]]
 id = "fn_cloak_now"
@@ -1443,7 +1481,7 @@ id = "sim_time"
 symbol = "Get_Time"
 kind = "global"
 addr = 0x7b0fc8
-used_by = ["pause", "objects"]
+used_by = ["pause", "objects", "marks"]
 
 # gCameraManager's first field: the camera in use, a ParabolicCamera or a TacticalCamera.
 [[sym]]
