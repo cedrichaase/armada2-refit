@@ -197,6 +197,40 @@ its pointer's enter and leave, locks and confinements; large, so for short runs)
 `UI.ini`, `Display8.ini`, `Render3D.ini` (and a legacy install's `Menus.ini`, `dxvk.conf`), `exception.txt` if the game crashed, and
 anything new in the game's `Logs/`.
 
+### The unmodified original
+
+`--mod stock` keeps what `a2mod` leaves (the ASI loader, the widescreen patch), and an
+`a2mod stock` of a modded install can leave a shipped file changed (a stock cache entry
+built from one differed in `ART_CFG.h`). A question about what the original game does,
+untouched by any hook, takes `--original`:
+
+    ./a2test session start --res 800x600 --mod stock --original --args "-nointro a2_borg01"
+    ./a2test session start --res 1920x1080 --mod stock --original --dxcfg display=application ...
+    ./a2test drive --session ID video 8 first-hover     # 8 s at 30 fps, lossless, into shots/
+
+- **The clone is held to GOG's own manifest** (`bench/original.py`): `goggame-<id>.hashdb`,
+  shipped with every GOG install, lists each file with its md5. A file it does not list
+  is taken out (the loader, every `.asi`, our inis, `.a2mod/`), except GOG's `goggame-*`
+  files and what the game writes as it runs (`save/`, `Logs/`); a listed file that differs
+  or is missing fails the start (it cannot be repaired: the shipped bytes are not on disk).
+  `ARMADA.PRF` and `dxcfg.ini` are settings and may differ. The session log says
+  `original: 6844 files match GOG's manifest`, and each launch refuses a `.dll` or `.asi`
+  beside the executable that the manifest does not list. About 8 s per start.
+- **It goes with nothing of ours in the game**: no `--stock-shell`, `--stems` or
+  `--install`, and no `Scene.asi`. So nothing can be staged from inside: go in by a direct
+  map launch, a campaign mission's name, or a save made elsewhere (`-nointro save\s1.sav`
+  with the save copied into the clone's `save/`; a save made in a `Scene.asi` session is
+  the engine's own state, loaded by the untouched game).
+- **`--dxcfg KEY=VALUE`** sets a key of the GOG wrapper's `dxcfg.ini`, a setting of the
+  shipped game. Shipped, `display=desktop` with `aspect=enabled` and `scaling=fit` draws the
+  game's mode scaled into the desktop's, pillarboxed when the aspects differ;
+  `display=application` gives the game the mode it asks for, so a wide output shows the
+  original at a native wide mode.
+- **`drive video`** records the output with `wf-recorder` (30 fps by default, lossless),
+  for what a screenshot every 0.4 s cannot resolve: a tooltip's first frame, a camera cut,
+  a dwell time. It does not count among the numbered shots and can run in the background
+  beside other `drive` commands. `ffmpeg -i X.mkv -vf fps=10 f%04d.png` takes frames out.
+
 ### Installing a subset
 
 `--layers display,render3d` (`a2test session start`, `a2test run`) and a scenario's

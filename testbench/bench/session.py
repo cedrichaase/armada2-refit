@@ -32,7 +32,7 @@ import uuid
 import time
 from pathlib import Path
 
-from . import config, jobs, legacy, slots, stockcache
+from . import config, jobs, legacy, original, slots, stockcache
 from .log import Log
 
 
@@ -332,20 +332,20 @@ class Session:
     @classmethod
     def create(cls, artifacts_dir, res, mod='refit', vnc=False, record=False,
                audio=False, keep=False, label='', stock_shell=None, installs=None, assets=None, slot=None,
-               mute=None, stems=None, clock=None, layers=None):
+               mute=None, stems=None, clock=None, layers=None, original=False, dxcfg=None):
         """`slot`: a game slot already taken for this session (several at once for a
         multi-player case, or handed down in A2_SLOT_FD); without one, waits for a slot here."""
         slot = slot or slots.adopt_from_env() or slots.acquire(label or 'session')[0]
         try:
             return cls._create(artifacts_dir, res, mod, vnc, record, audio, keep, label, stock_shell,
-                               installs, assets, slot, mute, stems, clock, layers)
+                               installs, assets, slot, mute, stems, clock, layers, original, dxcfg)
         except BaseException:
             slot.release()
             raise
 
     @classmethod
     def _create(cls, artifacts_dir, res, mod, vnc, record, audio, keep, label, stock_shell, installs, assets, slot,
-                mute=None, stems=None, clock=None, layers=None):
+                mute=None, stems=None, clock=None, layers=None, original=False, dxcfg=None):
         # timestamp and pid alone collide when a run starts cases in parallel threads
         with _SID_LOCK:
             n = next(_SID_SEQ)
@@ -362,6 +362,12 @@ class Session:
         layers = [w for x in (layers or []) for w in re.split(r'[,\s]+', x) if w]
         if layers and mod != 'refit':
             raise GameError('--layers selects what ./install puts in; it cannot go with --mod stock')
+        # original: GOG's files and nothing else (bench/original.py); dxcfg: keys of the
+        # GOG wrapper's dxcfg.ini, a setting of the shipped game (display=application).
+        if (original or dxcfg) and mod != 'stock':
+            raise GameError('--original and --dxcfg go with --mod stock')
+        if original and (stock_shell or stems):
+            raise GameError('--original runs nothing of ours in the game: no --stock-shell, no --stems')
         if (assets == 'none' or layers) and mod == 'refit' and not installs:
             installs = [config.REPO]
         installs = [checkout_provenance(p) for p in (installs or [])]
@@ -373,6 +379,7 @@ class Session:
         state = dict(id=sid, game=config.GAME_ID, dir=str(artifacts_dir), work=str(work), res=list(res), mod=mod, stock_shell=stock_shell,
                      installs=installs, assets=assets, layers=layers or None,
                      mute=sorted(mute or []), stems=sorted(stems or []), clock=clock,
+                     original=bool(original), dxcfg=list(dxcfg or []),
                      vnc=vnc, record=record, audio=audio, keep=keep, label=label,
                      created=now(), pids={}, env={}, shots=0, game_started=None,
                      exception_mtime=None, vnc_port=None,
@@ -391,6 +398,8 @@ class Session:
                       **({'mute': ', '.join(sorted(mute))} if mute else {}),
                       **({'stems': ', '.join(sorted(stems))} if stems else {}),
                       **({'clock': clock} if clock != 'wall' else {}),
+                      **({'original': 'GOG manifest'} if original else {}),
+                      **({'dxcfg': ' '.join(dxcfg)} if dxcfg else {}),
                       **({'layers': ','.join(layers)} if layers else {}),
                       **({'installs': [f"{i['path']} @ {i['describe']}" for i in installs]} if installs else {}))
         return sess
@@ -577,6 +586,9 @@ class Session:
                 self.log.action(f'prepare: {name} {" ".join(cmd[1:])}', detail='logs/prepare.log')
         if self.s['mod'] == 'stock' and self.s.get('stock_shell') == 'embed':
             self.embed_stock_shell()
+        if self.s.get('original'):
+            self.make_original()
+        self.set_dxcfg()
         self.empty_overlay()
         self.set_volumes()
         self.set_clock()
@@ -675,6 +687,31 @@ class Session:
         if (self.exe_dir / 'd3d9.dll').exists():
             o += ';d3d9=n,b'
         return o
+
+    def make_original(self):
+        """`--original`: the clone held to GOG's own manifest (bench/original.py): what
+        it does not list goes, a listed file that differs fails the start. Runs before
+        the bench writes its settings into ARMADA.PRF."""
+        t = time.time()
+        try:
+            r = original.make_original(self.game_dir)
+        except original.NotOriginal as e:
+            raise GameError(str(e))
+        self.s['original_check'] = r
+        self.save()
+        self.log.action(f"original: {r['files']} files match GOG's manifest ({time.time() - t:.1f}s)"
+                        + (f"; removed {', '.join(r['removed'])}" if r['removed'] else '; nothing to remove')
+                        + (f"; settings differ from shipped: {', '.join(r['settings'])}" if r['settings'] else ''))
+
+    def set_dxcfg(self):
+        """`--dxcfg key=value`: GOG's d3d8 wrapper reads `dxcfg.ini [dxcfg]`; shipped,
+        `display=desktop` with `aspect=enabled` and `scaling=fit` draws the game's mode
+        scaled into the desktop's, pillarboxed when the aspects differ. `display=application`
+        gives the game the mode it asks for."""
+        for kv in self.s.get('dxcfg') or []:
+            k, v = kv.split('=', 1)
+            set_ini_value(self.exe_dir / 'dxcfg.ini', 'dxcfg', k.strip(), v.strip())
+            self.log.action(f'dxcfg.ini [dxcfg] {k.strip()}={v.strip()}')
 
     def embed_stock_shell(self):
         """Stock, except that the menus are one window with the game (menus/README.md,
@@ -1038,6 +1075,11 @@ exec sh -c 'env > {envfile}.tmp && mv {envfile}.tmp {envfile}'
     def launch(self, args='-nointro'):
         if self.game_pid():
             raise GameError('the game is already running in this session')
+        if self.s.get('original'):
+            extra = original.foreign_modules(self.exe_dir, self.game_dir)
+            if extra:
+                raise GameError(f"--original, but {', '.join(extra)} beside the executable: GOG's "
+                                'manifest does not list them')
         g = self.game_dir
         d = self.exe_dir                 # the plugins' and the game's own files
         exe = g / config.EXE_REL          # launched where it is, beside the game's files
@@ -1385,6 +1427,34 @@ exec sh -c 'env > {envfile}.tmp && mv {envfile}.tmp {envfile}'
                            capture_output=True, text=True)
         if r.returncode:
             raise GameError(f'grim failed: {r.stderr.strip()}')
+        return path
+
+    def video(self, seconds, name='video', fps=30):
+        """`drive video SECONDS [NAME]`: the session's output for SECONDS at `fps`,
+        lossless (libx264rgb, crf 0), into shots/video-NAME-HHMMSS.mkv, for what a
+        screenshot every 0.4 s cannot resolve (a tooltip's first frame, a camera cut).
+        It does not number itself among the shots, so it can run beside other drive
+        commands (in the background) without a race on the shot counter."""
+        if not shutil.which('wf-recorder'):
+            raise GameError('wf-recorder is not installed (pacman -S wf-recorder)')
+        safe = re.sub(r'[^A-Za-z0-9_.-]+', '-', name).strip('-') or 'video'
+        path = self.dir / 'shots' / f'video-{safe}-{time.strftime("%H%M%S")}.mkv'
+        with open(self.dir / 'logs' / 'wf-recorder.log', 'a') as rlog:
+            p = subprocess.Popen(['wf-recorder', '-o', 'HEADLESS-1', '-y', '-r', str(fps),
+                                  '-c', 'libx264rgb', '-p', 'crf=0', '-p', 'preset=ultrafast',
+                                  '-f', str(path)],
+                                 env=self.wl_env(), stdout=rlog, stderr=subprocess.STDOUT,
+                                 stdin=subprocess.DEVNULL, start_new_session=True)
+            try:
+                time.sleep(seconds)
+            finally:
+                p.send_signal(signal.SIGINT)
+                try:
+                    p.wait(timeout=15)
+                except subprocess.TimeoutExpired:
+                    p.kill()
+        if not path.exists():
+            raise GameError('wf-recorder wrote nothing; see logs/wf-recorder.log')
         return path
 
     def last_shot(self):
