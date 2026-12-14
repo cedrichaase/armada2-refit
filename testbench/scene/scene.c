@@ -154,6 +154,17 @@ static int *g_waypoint_orig;   /* the binding's own state, put back when let go 
 #define CMD_BUILD        SCENE_V_CMD_BUILD
 #define FLAG_CRAFT       ((DWORD)SCENE_V_FLAG_CRAFT)   /* a craft, what Goto and Stop accept */
 #define OBJECT_DEAD      SCENE_F_OBJ_DEAD        /* a byte Goto and Stop refuse an object on */
+#define SI_SET_POSITION  a2e_addr(SCENE_S_SI_SET_POSITION)   /* SetPosition(h, path, index) */
+#define SI_POINT_AT_OBJ  a2e_addr(SCENE_S_SI_POINT_AT_OBJ)   /* PointAt(h, target h) */
+#define SI_POINT_AT_PATH a2e_addr(SCENE_S_SI_POINT_AT_PATH)  /* PointAt(h, path) */
+#define SI_SET_OMEGA     a2e_addr(SCENE_S_SI_SET_OMEGA)      /* SetAngularVelocity(h, &v) */
+#define AI_PATH_LIST     a2e_addr(SCENE_S_AI_PATH_LIST)      /* AiPath::pathList, a std::list */
+#define STDLIST_HEAD     SCENE_F_STDLIST_HEAD                /* a std::list's head node */
+#define AIPATH_LABEL     SCENE_F_AIPATH_LABEL                /* an AiPath's label */
+#define FLAG_PLACEABLE   ((DWORD)SCENE_V_FLAG_PLACEABLE)     /* the flag SetPosition checks */
+#define OBJECT_VELOCITY  SCENE_F_OBJ_VELOCITY                /* a GameObject's velocity, 3 floats */
+#define OBJECT_OMEGA     SCENE_F_OBJ_OMEGA                   /* its angular velocity, 3 floats */
+#define OBJ_VT_SET_ORIGIN SCENE_F_OBJ_VT_SET_ORIGIN          /* vtable: SetOrigin(const Vector3 &) */
 #define SET_COMMAND_BUILD a2e_addr(SCENE_S_FN_SET_COMMAND_BUILD)
 #define CLASS_FIND       a2e_addr(SCENE_S_FN_CLASS_FIND)
 #define TEAM_ADD_RES     a2e_addr(SCENE_S_FN_TEAM_ADD_RES)
@@ -2015,16 +2026,17 @@ static void run_command(char *line)
      * SetAngularVelocity(h, &v), called as a script calls them. Addresses are stock
      * gog-1.1's (armada2.map); refused unless GetLocation sits where gog-1.1 has it. */
     if (s_ieq(t[0], "paths")) {
-        /* AiPath::pathList (std::list head at 0x7347c4; node +8 = AiPath*, AiPath +0x1c = label) */
+        /* AiPath::pathList, a std::list of AiPath *, each with its label */
         char  b[300];
         DWORD head, nd;
         int   cnt = 0;
-        if (a2e_addr(SCENE_S_SI_GET_LOCATION) != 0x453140) { logline("  ! not stock gog-1.1"); return; }
-        head = *(DWORD *)0x7347c4;
+        if (!g_rdy[SCENE_H_POSE]) { need(SCENE_H_POSE); return; }
+        head = *(DWORD *)(AI_PATH_LIST + STDLIST_HEAD);
         b[0] = 0; s_cat(b, "  paths:");
-        for (nd = head ? *(DWORD *)head : 0; nd && nd != head && cnt < 200; nd = *(DWORD *)nd, cnt++) {
-            BYTE *ap = *(BYTE **)(nd + 8);
-            const char *lab = ap ? *(const char **)(ap + 0x1c) : NULLPTR;
+        for (nd = head ? *(DWORD *)(head + NODE_NEXT) : 0; nd && nd != head && cnt < 200;
+             nd = *(DWORD *)(nd + NODE_NEXT), cnt++) {
+            BYTE *ap = *(BYTE **)(nd + NODE_VALUE);
+            const char *lab = ap ? *(const char **)(ap + AIPATH_LABEL) : NULLPTR;
             if (cnt < 12 && s_len(b) < 220) { s_cat(b, " "); s_copyn(b + s_len(b), lab ? lab : "(null)", 24); }
         }
         s_cat(b, " count="); s_num(b, cnt);
@@ -2039,32 +2051,35 @@ static void run_command(char *line)
         typedef void (__thiscall *OmegaFn)(void *si, int h, const float *v);
         char  path[72];
         Obj  *tg;
-        if (a2e_addr(SCENE_S_SI_GET_LOCATION) != 0x453140) { logline("  ! not stock gog-1.1"); return; }
+        if (!g_rdy[SCENE_H_POSE]) { need(SCENE_H_POSE); return; }
         if (!(o = find_obj(t[1]))) { logline("  ! no such object"); return; }
         if (s_ieq(t[0], "setpos") && n >= 5 && s_isnum(t[2])) {
             /* setpos <obj> x y z: SetPosition's body after its path lookup, verbatim:
-             * velocity (+0xdc) zeroed, then the object's virtual SetOrigin (+0x20). */
+             * velocity zeroed, then the object's virtual SetOrigin. */
             typedef void (__thiscall *SetOriginFn)(void *go, const float *p);
             BYTE *go = (BYTE *)entity_of(o->handle);
-            float p[3];
-            if (!go || !(*(DWORD *)(go + 0x14) & 4) || *(go + 0x113)) { logline("  ! not a live game object"); return; }
+            float p[3], *vel;
+            if (!go || !(*(DWORD *)(go + OBJECT_FLAGS) & FLAG_PLACEABLE) || go[OBJECT_DEAD]) {
+                logline("  ! not a live game object"); return;
+            }
             p[0] = s_atof(t[2]); p[1] = s_atof(t[3]); p[2] = s_atof(t[4]);
-            ((float *)(go + 0xdc))[0] = 0; ((float *)(go + 0xdc))[1] = 0; ((float *)(go + 0xdc))[2] = 0;
-            ((SetOriginFn)(*(DWORD **)go)[0x20 / 4])(go, p);
+            vel = (float *)(go + OBJECT_VELOCITY);
+            vel[0] = 0; vel[1] = 0; vel[2] = 0;
+            ((SetOriginFn)*(DWORD *)(*(BYTE **)go + OBJ_VT_SET_ORIGIN))(go, p);
         } else if (s_ieq(t[0], "setpos")) {
             s_copyn(path, t[2], 64);
-            ((SetPosFn)0x4554d0)(SI_INSTANCE, o->handle, path, n >= 4 ? (int)s_atof(t[3]) : 0);
+            ((SetPosFn)SI_SET_POSITION)(SI_INSTANCE, o->handle, path, n >= 4 ? (int)s_atof(t[3]) : 0);
         } else if (s_ieq(t[0], "pointat")) {
             if ((tg = find_obj(t[2])) != NULLPTR)
-                ((PointAtObjFn)0x4556b0)(SI_INSTANCE, o->handle, tg->handle);
+                ((PointAtObjFn)SI_POINT_AT_OBJ)(SI_INSTANCE, o->handle, tg->handle);
             else {
                 s_copyn(path, t[2], 64);
-                ((PointAtPathFn)0x4555f0)(SI_INSTANCE, o->handle, path);
+                ((PointAtPathFn)SI_POINT_AT_PATH)(SI_INSTANCE, o->handle, path);
             }
         } else {
             float v[3];
             v[0] = s_atof(t[2]); v[1] = s_atof(t[3]); v[2] = s_atof(t[4]);
-            ((OmegaFn)0x4555b0)(SI_INSTANCE, o->handle, v);
+            ((OmegaFn)SI_SET_OMEGA)(SI_INSTANCE, o->handle, v);
         }
         logline("  ok");
         return;
@@ -2737,16 +2752,15 @@ static void poll_state(DWORD now)
         mark_kv("obj", o->name);
         m = ((TransformFn)ENTITY_TRANSFORM)(go);
         if (m) mark_kvec("pos", &m[9]);
-        if (m) {   /* SIM-57: facing (transform front row), velocity +0xdc, angular velocity +0xb8 */
+        if (m) {   /* SIM-57: facing (transform front row), velocity, angular velocity */
+            const float *om = (const float *)(go + OBJECT_OMEGA);
             char b[64];
             b[0] = 0;
             s_flt3(b, m[6]); s_cat(b, ","); s_flt3(b, m[7]); s_cat(b, ","); s_flt3(b, m[8]);
             mark_kv("fwd", b);
-            mark_kvec("vel", (const float *)(go + 0xdc));
+            mark_kvec("vel", (const float *)(go + OBJECT_VELOCITY));
             b[0] = 0;
-            s_flt3(b, *(float *)(go + 0xb8)); s_cat(b, ",");
-            s_flt3(b, *(float *)(go + 0xbc)); s_cat(b, ",");
-            s_flt3(b, *(float *)(go + 0xc0));
+            s_flt3(b, om[0]); s_cat(b, ","); s_flt3(b, om[1]); s_cat(b, ","); s_flt3(b, om[2]);
             mark_kv("om", b);
         }
         if (flags & FLAG_CRAFT) {

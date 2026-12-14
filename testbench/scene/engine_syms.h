@@ -205,6 +205,17 @@
 #define SCENE_F_OBJ_SELECTED ((int)a2f_scene_obj_selected)
 #define SCENE_V_OBJECTS_MAX ((int)a2f_scene_objects_max)
 #define SCENE_S_FN_DEBUG_SYSTEM_CLEANUP 201
+#define SCENE_S_SI_SET_POSITION 202
+#define SCENE_S_SI_POINT_AT_OBJ 203
+#define SCENE_S_SI_POINT_AT_PATH 204
+#define SCENE_S_SI_SET_OMEGA 205
+#define SCENE_S_AI_PATH_LIST 206
+#define SCENE_F_STDLIST_HEAD ((int)a2f_scene_stdlist_head)
+#define SCENE_F_AIPATH_LABEL ((int)a2f_scene_aipath_label)
+#define SCENE_V_FLAG_PLACEABLE ((int)a2f_scene_flag_placeable)
+#define SCENE_F_OBJ_VELOCITY ((int)a2f_scene_obj_velocity)
+#define SCENE_F_OBJ_OMEGA ((int)a2f_scene_obj_omega)
+#define SCENE_F_OBJ_VT_SET_ORIGIN ((int)a2f_scene_obj_vt_set_origin)
 #define SCENE_H_TICK 0
 #define SCENE_H_CAMERA 1
 #define SCENE_H_BUILD 2
@@ -247,7 +258,8 @@
 #define SCENE_H_OBJECTS 39
 #define SCENE_H_BANK 40
 #define SCENE_H_AUTONOMY 41
-#define SCENE_H_WINDOWED 42
+#define SCENE_H_POSE 42
+#define SCENE_H_WINDOWED 43
 
 A2E_U32 a2s_scene_site_tick __attribute__((used));
 A2E_U32 a2s_scene_fn_update_range __attribute__((used));
@@ -371,6 +383,11 @@ A2E_U32 a2s_scene_td_game_object_class __attribute__((used));
 A2E_U32 a2s_scene_td_craft_class __attribute__((used));
 A2E_U32 a2s_scene_td_planet_class __attribute__((used));
 A2E_U32 a2s_scene_fn_debug_system_cleanup __attribute__((used));
+A2E_U32 a2s_scene_si_set_position __attribute__((used));
+A2E_U32 a2s_scene_si_point_at_obj __attribute__((used));
+A2E_U32 a2s_scene_si_point_at_path __attribute__((used));
+A2E_U32 a2s_scene_si_set_omega __attribute__((used));
+A2E_U32 a2s_scene_ai_path_list __attribute__((used));
 A2E_U32 a2f_scene_view_vt_update_camera __attribute__((used)) = (A2E_U32)0x88;
 A2E_U32 a2f_scene_cam_to_world __attribute__((used)) = (A2E_U32)0xc0;
 A2E_U32 a2f_scene_cam_vt_set_transform __attribute__((used)) = (A2E_U32)0x14;
@@ -451,6 +468,12 @@ A2E_U32 a2f_scene_obj_hull __attribute__((used)) = (A2E_U32)0x15c;
 A2E_U32 a2f_scene_obj_hull_max __attribute__((used)) = (A2E_U32)0x160;
 A2E_U32 a2f_scene_obj_selected __attribute__((used)) = (A2E_U32)0x10e;
 A2E_U32 a2f_scene_objects_max __attribute__((used)) = (A2E_U32)4096;
+A2E_U32 a2f_scene_stdlist_head __attribute__((used)) = (A2E_U32)0x4;
+A2E_U32 a2f_scene_aipath_label __attribute__((used)) = (A2E_U32)0x1c;
+A2E_U32 a2f_scene_flag_placeable __attribute__((used)) = (A2E_U32)4;
+A2E_U32 a2f_scene_obj_velocity __attribute__((used)) = (A2E_U32)0xdc;
+A2E_U32 a2f_scene_obj_omega __attribute__((used)) = (A2E_U32)0xb8;
+A2E_U32 a2f_scene_obj_vt_set_origin __attribute__((used)) = (A2E_U32)0x20;
 
 static A2E_U32 *const scene_vars[] = {
     &a2s_scene_site_tick,
@@ -655,6 +678,17 @@ static A2E_U32 *const scene_vars[] = {
     &a2f_scene_obj_selected,
     &a2f_scene_objects_max,
     &a2s_scene_fn_debug_system_cleanup,
+    &a2s_scene_si_set_position,
+    &a2s_scene_si_point_at_obj,
+    &a2s_scene_si_point_at_path,
+    &a2s_scene_si_set_omega,
+    &a2s_scene_ai_path_list,
+    &a2f_scene_stdlist_head,
+    &a2f_scene_aipath_label,
+    &a2f_scene_flag_placeable,
+    &a2f_scene_obj_velocity,
+    &a2f_scene_obj_omega,
+    &a2f_scene_obj_vt_set_origin,
 };
 
 static const A2ESymDef scene_syms[] = {
@@ -860,6 +894,17 @@ static const A2ESymDef scene_syms[] = {
     {"obj_selected", "GameObject", 10},
     {"objects_max", "objects_max", 11},
     {"fn_debug_system_cleanup", "Debug_SystemCleanup", 0},
+    {"si_set_position", "ScriptInterfaceImp::SetPosition", 0},
+    {"si_point_at_obj", "ScriptInterfaceImp::PointAt(int, int)", 0},
+    {"si_point_at_path", "ScriptInterfaceImp::PointAt(int, char *)", 0},
+    {"si_set_omega", "ScriptInterfaceImp::SetAngularVelocity", 0},
+    {"ai_path_list", "AiPath::pathList", 8},
+    {"stdlist_head", "std::list", 10},
+    {"aipath_label", "AiPath", 10},
+    {"flag_placeable", "flag_placeable", 11},
+    {"obj_velocity", "GameObject", 10},
+    {"obj_omega", "GameObject", 10},
+    {"obj_vt_set_origin", "GameObject vtable (SetOrigin)", 10},
 };
 static const char *const scene_h0_rows[] = {0};
 static const A2E_U16 scene_h0_syms[] = {0, 1, 37, 43, 44, 47, 0};
@@ -940,13 +985,15 @@ static const A2E_U16 scene_h37_syms[] = {6, 174, 175, 179, 180, 181, 182, 183, 1
 static const char *const scene_h38_rows[] = {0};
 static const A2E_U16 scene_h38_syms[] = {174, 175, 186, 0};
 static const char *const scene_h39_rows[] = {0};
-static const A2E_U16 scene_h39_syms[] = {6, 7, 8, 9, 11, 12, 13, 14, 57, 58, 59, 60, 75, 76, 135, 136, 137, 138, 158, 174, 175, 187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199, 200, 0};
+static const A2E_U16 scene_h39_syms[] = {6, 7, 8, 9, 11, 12, 13, 14, 57, 58, 59, 60, 75, 76, 135, 136, 137, 138, 158, 174, 175, 187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199, 200, 210, 211, 0};
 static const char *const scene_h40_rows[] = {0};
 static const A2E_U16 scene_h40_syms[] = {93, 97, 99, 0};
 static const char *const scene_h41_rows[] = {0};
 static const A2E_U16 scene_h41_syms[] = {94, 95, 96, 0};
 static const char *const scene_h42_rows[] = {0};
-static const A2E_U16 scene_h42_syms[] = {201, 0};
+static const A2E_U16 scene_h42_syms[] = {6, 8, 11, 37, 137, 138, 202, 203, 204, 205, 206, 207, 208, 209, 210, 212, 0};
+static const char *const scene_h43_rows[] = {0};
+static const A2E_U16 scene_h43_syms[] = {201, 0};
 static const A2EHookDef scene_hooks[] = {
     {"scene.tick", 0, scene_h0_rows, 0, scene_h0_syms, 6},
     {"scene.camera", 0, scene_h1_rows, 0, scene_h1_syms, 5},
@@ -987,10 +1034,11 @@ static const A2EHookDef scene_hooks[] = {
     {"scene.select", 0, scene_h36_rows, 0, scene_h36_syms, 11},
     {"scene.groups", 0, scene_h37_rows, 0, scene_h37_syms, 9},
     {"scene.waypoint", 0, scene_h38_rows, 0, scene_h38_syms, 3},
-    {"scene.objects", 0, scene_h39_rows, 0, scene_h39_syms, 35},
+    {"scene.objects", 0, scene_h39_rows, 0, scene_h39_syms, 37},
     {"scene.bank", 0, scene_h40_rows, 0, scene_h40_syms, 3},
     {"scene.autonomy", 0, scene_h41_rows, 0, scene_h41_syms, 3},
-    {"scene.windowed", 0, scene_h42_rows, 0, scene_h42_syms, 1},
+    {"scene.pose", 0, scene_h42_rows, 0, scene_h42_syms, 16},
+    {"scene.windowed", 0, scene_h43_rows, 0, scene_h43_syms, 1},
 };
 static const A2E_U8 scene_b0_c1[] = {0x55, 0x8b, 0xec, 0x83, 0xec, 0x28, 0xa1, 0x80, 0x10, 0x76, 0x00};
 static const A2E_U8 scene_b0_c2[] = {0xff, 0x90, 0x88, 0x00, 0x00, 0x00};
@@ -1067,6 +1115,10 @@ static const A2E_U8 scene_b0_c188[] = {0x8b, 0x49, 0x40, 0xe9};
 static const A2E_U8 scene_b0_c189[] = {0x8b, 0x0d, 0xd4, 0xb8, 0x76, 0x00, 0xe9, 0x45};
 static const A2E_U8 scene_b0_c190[] = {0xff, 0x25};
 static const A2E_U8 scene_b0_c201[] = {0xa1, 0x14, 0xeb, 0x7a, 0x00, 0x85, 0xc0, 0x74};
+static const A2E_U8 scene_b0_c202[] = {0x55, 0x8b, 0xec, 0x83, 0xec, 0x0c, 0x8b, 0x45};
+static const A2E_U8 scene_b0_c203[] = {0x55, 0x8b, 0xec, 0x83, 0xec, 0x48, 0x8b, 0x45};
+static const A2E_U8 scene_b0_c204[] = {0x55, 0x8b, 0xec, 0x83, 0xec, 0x48, 0x8b, 0x45};
+static const A2E_U8 scene_b0_c205[] = {0x55, 0x8b, 0xec, 0x8b, 0x45, 0x08, 0x50, 0xe8};
 static const A2EEntry scene_b0_entries[] = {
     {1, 0, 0x1, 0xffff, 0, 0, 0, 0x483351, 0x0, 0, 0, 0, ""}, /* site_tick */
     {1, 0, 0xffff, 0xffff, 0, 0, 11, 0x4d3e90, 0x0, 0, scene_b0_c1, 0, ""}, /* fn_update_range */
@@ -1270,6 +1322,17 @@ static const A2EEntry scene_b0_entries[] = {
     {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 270, 0, 0, ""}, /* obj_selected */
     {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 4096, 0, 0, ""}, /* objects_max */
     {1, 0, 0xffff, 0xffff, 0, 0, 8, 0x64f250, 0x0, 0, scene_b0_c201, 0, ""}, /* fn_debug_system_cleanup */
+    {1, 0, 0xffff, 0xffff, 0, 0, 8, 0x4554d0, 0x0, 0, scene_b0_c202, 0, ""}, /* si_set_position */
+    {1, 0, 0xffff, 0xffff, 0, 0, 8, 0x4556b0, 0x0, 0, scene_b0_c203, 0, ""}, /* si_point_at_obj */
+    {1, 0, 0xffff, 0xffff, 0, 0, 8, 0x4555f0, 0x0, 0, scene_b0_c204, 0, ""}, /* si_point_at_path */
+    {1, 0, 0xffff, 0xffff, 0, 0, 8, 0x4555b0, 0x0, 0, scene_b0_c205, 0, ""}, /* si_set_omega */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x7347c0, 0x0, 0, 0, 0, ""}, /* ai_path_list */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 4, 0, 0, ""}, /* stdlist_head */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 28, 0, 0, ""}, /* aipath_label */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 4, 0, 0, ""}, /* flag_placeable */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 220, 0, 0, ""}, /* obj_velocity */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 184, 0, 0, ""}, /* obj_omega */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 32, 0, 0, ""}, /* obj_vt_set_origin */
 };
 static const A2EBlock scene_b0_blocked[] = {
     {0xffff, 0, 0, 0}
@@ -1357,6 +1420,10 @@ static const A2E_U8 scene_b1_c188[] = {0x8b, 0x49, 0x40, 0xe9};
 static const A2E_U8 scene_b1_c189[] = {0x8b, 0x0d, 0xd4, 0xb8, 0x76, 0x00, 0xe9, 0x45};
 static const A2E_U8 scene_b1_c190[] = {0xff, 0x25};
 static const A2E_U8 scene_b1_c201[] = {0xa1, 0x14, 0xeb, 0x7a, 0x00, 0x85, 0xc0, 0x74};
+static const A2E_U8 scene_b1_c202[] = {0x55, 0x8b, 0xec, 0x83, 0xec, 0x0c, 0x8b, 0x45};
+static const A2E_U8 scene_b1_c203[] = {0x55, 0x8b, 0xec, 0x83, 0xec, 0x48, 0x8b, 0x45};
+static const A2E_U8 scene_b1_c204[] = {0x55, 0x8b, 0xec, 0x83, 0xec, 0x48, 0x8b, 0x45};
+static const A2E_U8 scene_b1_c205[] = {0x55, 0x8b, 0xec, 0x8b, 0x45, 0x08, 0x50, 0xe8};
 static const A2EEntry scene_b1_entries[] = {
     {1, 0, 0x1, 0xffff, 0, 0, 0, 0x483351, 0x0, 0, 0, 0, ""}, /* site_tick */
     {1, 0, 0xffff, 0xffff, 0, 0, 11, 0x4d3e90, 0x0, 0, scene_b1_c1, 0, ""}, /* fn_update_range */
@@ -1560,6 +1627,17 @@ static const A2EEntry scene_b1_entries[] = {
     {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 270, 0, 0, ""}, /* obj_selected */
     {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 4096, 0, 0, ""}, /* objects_max */
     {1, 0, 0xffff, 0xffff, 0, 0, 8, 0x64f250, 0x0, 0, scene_b1_c201, 0, ""}, /* fn_debug_system_cleanup */
+    {1, 0, 0xffff, 0xffff, 0, 0, 8, 0x4554d0, 0x0, 0, scene_b1_c202, 0, ""}, /* si_set_position */
+    {1, 0, 0xffff, 0xffff, 0, 0, 8, 0x4556b0, 0x0, 0, scene_b1_c203, 0, ""}, /* si_point_at_obj */
+    {1, 0, 0xffff, 0xffff, 0, 0, 8, 0x4555f0, 0x0, 0, scene_b1_c204, 0, ""}, /* si_point_at_path */
+    {1, 0, 0xffff, 0xffff, 0, 0, 8, 0x4555b0, 0x0, 0, scene_b1_c205, 0, ""}, /* si_set_omega */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x7347c0, 0x0, 0, 0, 0, ""}, /* ai_path_list */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 4, 0, 0, ""}, /* stdlist_head */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 28, 0, 0, ""}, /* aipath_label */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 4, 0, 0, ""}, /* flag_placeable */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 220, 0, 0, ""}, /* obj_velocity */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 184, 0, 0, ""}, /* obj_omega */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 32, 0, 0, ""}, /* obj_vt_set_origin */
 };
 static const A2EBlock scene_b1_blocked[] = {
     {12, "CraftInstance::Update", "is changed by fo-roots-5.0Z11 (not yet verified)", "Stands down: CraftInstance::Update is changed by fo-roots-5.0Z11, not yet verified"},
@@ -1661,6 +1739,10 @@ static const A2E_U8 scene_b2_c188[] = {0x8b, 0x49, 0x40, 0xe9};
 static const A2E_U8 scene_b2_c189[] = {0x8b, 0x0d, 0xd4, 0xb8, 0x76, 0x00, 0xe9, 0x45};
 static const A2E_U8 scene_b2_c190[] = {0xff, 0x25};
 static const A2E_U8 scene_b2_c201[] = {0xa1, 0x14, 0xeb, 0x7a, 0x00, 0x85, 0xc0, 0x74};
+static const A2E_U8 scene_b2_c202[] = {0x55, 0x8b, 0xec, 0x83, 0xec, 0x0c, 0x8b, 0x45};
+static const A2E_U8 scene_b2_c203[] = {0x55, 0x8b, 0xec, 0x83, 0xec, 0x48, 0x8b, 0x45};
+static const A2E_U8 scene_b2_c204[] = {0x55, 0x8b, 0xec, 0x83, 0xec, 0x48, 0x8b, 0x45};
+static const A2E_U8 scene_b2_c205[] = {0x55, 0x8b, 0xec, 0x8b, 0x45, 0x08, 0x50, 0xe8};
 static const A2EEntry scene_b2_entries[] = {
     {1, 0, 0x1, 0xffff, 0, 0, 0, 0x483351, 0x0, 0, 0, 0, ""}, /* site_tick */
     {1, 0, 0xffff, 0xffff, 0, 0, 11, 0x4d3e90, 0x0, 0, scene_b2_c1, 0, ""}, /* fn_update_range */
@@ -1864,6 +1946,17 @@ static const A2EEntry scene_b2_entries[] = {
     {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 270, 0, 0, ""}, /* obj_selected */
     {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 4096, 0, 0, ""}, /* objects_max */
     {1, 0, 0xffff, 0xffff, 0, 0, 8, 0x64f250, 0x0, 0, scene_b2_c201, 0, ""}, /* fn_debug_system_cleanup */
+    {1, 0, 0xffff, 0xffff, 0, 0, 8, 0x4554d0, 0x0, 0, scene_b2_c202, 0, ""}, /* si_set_position */
+    {1, 0, 0xffff, 0xffff, 0, 0, 8, 0x4556b0, 0x0, 0, scene_b2_c203, 0, ""}, /* si_point_at_obj */
+    {1, 0, 0xffff, 0xffff, 0, 0, 8, 0x4555f0, 0x0, 0, scene_b2_c204, 0, ""}, /* si_point_at_path */
+    {1, 0, 0xffff, 0xffff, 0, 0, 8, 0x4555b0, 0x0, 0, scene_b2_c205, 0, ""}, /* si_set_omega */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x7347c0, 0x0, 0, 0, 0, ""}, /* ai_path_list */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 4, 0, 0, ""}, /* stdlist_head */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 28, 0, 0, ""}, /* aipath_label */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 4, 0, 0, ""}, /* flag_placeable */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 220, 0, 0, ""}, /* obj_velocity */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 184, 0, 0, ""}, /* obj_omega */
+    {1, 0, 0xffff, 0xffff, 0, 0, 0, 0x0, 0x0, 32, 0, 0, ""}, /* obj_vt_set_origin */
 };
 static const A2EBlock scene_b2_blocked[] = {
     {12, "CraftInstance::Update", "is changed by fo-roots-5.0Z11 (not yet verified)", "Stands down: CraftInstance::Update is changed by fo-roots-5.0Z11, not yet verified"},
@@ -1891,19 +1984,19 @@ static const A2EBlock scene_b2_blocked_mod[] = {
     {0xffff, 0, 0, 0}
 };
 static const A2EBuild scene_builds[] = {
-    {"gog-1.1", "armada2/gog-1.1", "Armada2.exe", 0x3c4c76bd, 0x3fa000, 0xa1a8a321, 0x400000, scene_b0_entries, scene_b0_blocked, 0, 202, scene_b0_fcrc, 0, scene_b0_mods, 0, scene_b0_blocked_mod, 0, 202},
-    {"fo-roots-5.0Z11", "armada2/fo-roots-5.0Z11", "ArmadaL.exe", 0x3c4c76bd, 0x405000, 0xca07c55a, 0x400000, scene_b1_entries, scene_b1_blocked, 3, 183, scene_b1_fcrc, 2, scene_b1_mods, 1, scene_b1_blocked_mod, 8, 152},
-    {"fo-roots-5.0Z12", "armada2/fo-roots-5.0Z12", "ArmadaL.exe", 0x3c4c76bd, 0x405000, 0xca07c55a, 0x400000, scene_b2_entries, scene_b2_blocked, 3, 183, scene_b2_fcrc, 2, scene_b2_mods, 1, scene_b2_blocked_mod, 7, 162},
+    {"gog-1.1", "armada2/gog-1.1", "Armada2.exe", 0x3c4c76bd, 0x3fa000, 0xa1a8a321, 0x400000, scene_b0_entries, scene_b0_blocked, 0, 213, scene_b0_fcrc, 0, scene_b0_mods, 0, scene_b0_blocked_mod, 0, 213},
+    {"fo-roots-5.0Z11", "armada2/fo-roots-5.0Z11", "ArmadaL.exe", 0x3c4c76bd, 0x405000, 0xca07c55a, 0x400000, scene_b1_entries, scene_b1_blocked, 3, 194, scene_b1_fcrc, 2, scene_b1_mods, 1, scene_b1_blocked_mod, 8, 163},
+    {"fo-roots-5.0Z12", "armada2/fo-roots-5.0Z12", "ArmadaL.exe", 0x3c4c76bd, 0x405000, 0xca07c55a, 0x400000, scene_b2_entries, scene_b2_blocked, 3, 194, scene_b2_fcrc, 2, scene_b2_mods, 1, scene_b2_blocked_mod, 7, 173},
 };
 
-static A2E_U8 scene_hook_state[43];
-static A2E_U8 scene_sym_flags[202];
-static A2E_U32 scene_sym_addr[202];
-static char scene_notes[43][A2E_NOTE_MAX + 1];
+static A2E_U8 scene_hook_state[44];
+static A2E_U8 scene_sym_flags[213];
+static A2E_U32 scene_sym_addr[213];
+static char scene_notes[44][A2E_NOTE_MAX + 1];
 
 static const A2ETable SCENE_ENGINE = {
     "armada2", "scene",
-    scene_syms, 202, scene_hooks, 43, scene_builds, 3, 0,
+    scene_syms, 213, scene_hooks, 44, scene_builds, 3, 0,
     scene_vars, scene_hook_state, scene_sym_flags, scene_sym_addr, scene_notes
 };
 

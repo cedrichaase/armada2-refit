@@ -134,6 +134,9 @@ doc = "Team::GetResource read for a team's bank, read-only (`bank`)"
 [hook.autonomy]
 doc = "Craft::Get{Movement,SpecialWeapon}Autonomy read for `state` marks; SetMovementAutonomy for `autonomy`"
 
+[hook.pose]
+doc = "SetPosition, PointAt, SetAngularVelocity as a script calls them; AiPath::pathList read (`setpos`, `paths`)"
+
 [hook.windowed]
 doc = "Debug_SystemCleanup, as the engine's assert and exception handlers call it: a new windowed device (`windowed`)"
 
@@ -200,7 +203,7 @@ symbol = "Entity::Get"
 kind = "fn"
 addr = 0x4cfff0
 check = "55 8b ec 8b 4d 08 8b c1"
-used_by = ["heal", "special", "damage", "move", "build_order", "cloak", "freighter", "colonize", "tech", "marks", "select", "groups", "objects", "build", "switches", "kill", "hit", "attack", "locate", "center"]
+used_by = ["heal", "special", "damage", "move", "build_order", "cloak", "freighter", "colonize", "tech", "marks", "select", "groups", "objects", "build", "switches", "kill", "hit", "attack", "locate", "center", "pose"]
 
 [[sym]]
 id = "obj_handle"
@@ -218,7 +221,7 @@ kind = "field"
 struct = "GameObject"
 offset = 0x14
 type = "u32"
-used_by = ["heal", "special", "damage", "move", "marks", "select", "objects"]
+used_by = ["heal", "special", "damage", "move", "marks", "select", "objects", "pose"]
 
 [[sym]]
 id = "flag_craft"
@@ -241,7 +244,7 @@ kind = "field"
 struct = "GameObject"
 offset = 0x113
 type = "u8"
-used_by = ["move", "marks", "objects"]
+used_by = ["move", "marks", "objects", "pose"]
 
 [[sym]]
 id = "obj_team"
@@ -476,7 +479,7 @@ id = "script_interface"
 symbol = "g_pScriptInterface"
 kind = "global"
 addr = 0x735c70
-used_by = ["heal", "special", "attack", "switches", "kill", "mission", "move", "build_order", "pause", "center", "locate", "tick", "cloak", "hit"]
+used_by = ["heal", "special", "attack", "switches", "kill", "mission", "move", "build_order", "pause", "center", "locate", "tick", "cloak", "hit", "pose"]
 
 [[sym]]
 id = "si_attack"
@@ -1302,7 +1305,7 @@ kind = "field"
 struct = "std::list node"
 offset = 0x0
 type = "ptr"
-used_by = ["marks", "objects"]
+used_by = ["marks", "objects", "pose"]
 
 [[sym]]
 id = "node_value"
@@ -1311,7 +1314,7 @@ kind = "field"
 struct = "std::list node"
 offset = 0x8
 type = "ptr"
-used_by = ["marks", "objects"]
+used_by = ["marks", "objects", "pose"]
 
 [[sym]]
 id = "fn_random_ctor"
@@ -1843,3 +1846,97 @@ kind = "fn"
 addr = 0x64f250
 check = "a1 14 eb 7a 00 85 c0 74"
 used_by = ["windowed"]
+
+# SIM-57's measurement commands (`setpos`, `pointat`, `omega`, `paths`): the script calls, and
+# SetPosition's body after its path lookup for `setpos <obj> x y z` (velocity zeroed, then the
+# object's virtual SetOrigin). Read from armada2.map and the code, static.
+[[sym]]
+id = "si_set_position"
+symbol = "ScriptInterfaceImp::SetPosition"
+kind = "fn"
+addr = 0x4554d0
+check = "55 8b ec 83 ec 0c 8b 45"
+used_by = ["pose"]
+
+[[sym]]
+id = "si_point_at_obj"
+symbol = "ScriptInterfaceImp::PointAt(int, int)"
+kind = "fn"
+addr = 0x4556b0
+check = "55 8b ec 83 ec 48 8b 45"
+used_by = ["pose"]
+
+[[sym]]
+id = "si_point_at_path"
+symbol = "ScriptInterfaceImp::PointAt(int, char *)"
+kind = "fn"
+addr = 0x4555f0
+check = "55 8b ec 83 ec 48 8b 45"
+used_by = ["pose"]
+
+[[sym]]
+id = "si_set_omega"
+symbol = "ScriptInterfaceImp::SetAngularVelocity"
+kind = "fn"
+addr = 0x4555b0
+check = "55 8b ec 8b 45 08 50 e8"
+used_by = ["pose"]
+
+[[sym]]
+id = "ai_path_list"
+symbol = "AiPath::pathList"
+kind = "global"
+addr = 0x7347c0
+used_by = ["pose"]
+
+[[sym]]
+id = "stdlist_head"
+symbol = "std::list"
+kind = "field"
+struct = "std::list"
+offset = 0x4
+type = "ptr"
+used_by = ["pose"]
+
+[[sym]]
+id = "aipath_label"
+symbol = "AiPath"
+kind = "field"
+struct = "AiPath"
+offset = 0x1c
+type = "ptr"
+used_by = ["pose"]
+
+[[sym]]
+id = "flag_placeable"
+symbol = "flag_placeable"
+kind = "value"
+value = 4
+used_by = ["pose"]
+
+[[sym]]
+id = "obj_velocity"
+symbol = "GameObject"
+kind = "field"
+struct = "GameObject"
+offset = 0xdc
+type = "v3"
+used_by = ["pose", "objects"]
+
+[[sym]]
+id = "obj_omega"
+symbol = "GameObject"
+kind = "field"
+struct = "GameObject"
+offset = 0xb8
+type = "v3"
+used_by = ["objects"]
+
+[[sym]]
+id = "obj_vt_set_origin"
+symbol = "GameObject vtable (SetOrigin)"
+kind = "field"
+struct = "GameObject vtable (SetOrigin)"
+offset = 0x20
+type = "ptr"
+used_by = ["pose"]
