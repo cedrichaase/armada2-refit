@@ -1,9 +1,9 @@
-# Star Trek: Armada (1), GOG 1.2 -- LOCAL, UNPUSHED bench descriptor for a measurement
+# Star Trek: Armada (1), GOG 1.2 -- bench-only descriptor for a measurement
 # (STA64 a1-movement, 2026-11-15). Not offered, not installable: nothing of ours goes in;
 # the clone is the install as it ships (GOG's ddraw.dll -> d3d9 -> DXVK).
 schema = 1
 id = "armada1"
-label = "Star Trek: Armada"
+label = "Star Trek: Armada (1)"
 offered = false
 installable = false
 default = false

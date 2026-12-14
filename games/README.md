@@ -70,7 +70,7 @@ Top-level `A2_GAME` and `A2_PREFIX` are the default game's; top-level `A2_HEROIC
 | `exe.data_dir` | where the executable and the game's files are under the install folder (`""`, or `Data` for Roots); the layers install there | `a2env.py`, `a2mod`, the bench |
 | `install.heroic`, `install.gog` | Heroic's app names and GOG's product ids. A sideloaded app's name is whatever the player chose, so a game may list several | `a2env.py` (`heroic_install()`: the install folder Heroic records for the first app it knows, from `gog_store/installed.json` or `sideload_apps/library.json`, and the prefix from `GamesConfig/<app>.json`); the GUI and release installers, once AR-9 moves them on |
 | `install.folder`, `install.prefix` | the default names under `~/Games/Heroic/` and `~/Games/Heroic/Prefixes/`, used when Heroic records none of the app names (or the folder it records is gone) | `a2env.py` |
-| `settings.kind`, `settings.file` | the player's settings file and its format (`armada-prf`, `fo-settings-xml`) | the bench's adapter |
+| `settings.kind`, `settings.file` | the player's settings file and its format (`armada-prf`, `armada1-prf` for Armada I's, line 6 one number, `fo-settings-xml`) | the bench's adapter |
 | `logs.crash`, `logs.dirs` | the game's crash record and its log folders, under `data_dir` (`exception.txt` and `Logs` in Armada II; Roots' madExcept file under `settings_saves_logs/Logs`) | the bench (a crash is a change of the file; new files of the folders go into the report) |
 | `settings.keep` | the player's own files `a2mod` never switches | `a2mod` |
 | `display.shell`, `display.hud_canvas` | the shell's resolution and the HUD's design canvas | the bench (`config.SHELL_RES`); the UI later (AR-4) |

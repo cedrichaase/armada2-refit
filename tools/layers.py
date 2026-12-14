@@ -392,7 +392,7 @@ GAME_FIELDS = {
     'files.textures': list, 'files.texture_formats': list, 'files.sod': list,
     'files.sprites': list, 'files.odf': list, 'files.archives': list, 'paths.stem': str,
 }
-SETTINGS_KINDS = ('armada-prf', 'fo-settings-xml')
+SETTINGS_KINDS = ('armada-prf', 'armada1-prf', 'fo-settings-xml')
 # [files]: the folder lists, the archive kinds a2fmt::vfs declares, the texture formats.
 FILE_DIRS = ('textures', 'sod', 'sprites', 'odf')
 ARCHIVE_KINDS = ('fpq', 'zfs')
