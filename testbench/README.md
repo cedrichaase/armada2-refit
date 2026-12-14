@@ -405,10 +405,16 @@ first launch, reused by a relaunch and stopped in teardown:
   run, that the sockets are the private ones and not the user's, that every sink is one
   of the session's null sinks, that there is no device and no hardware node, that the
   session manager is connected and that the pulse side's default sink is the session's.
+  Right before the game starts, the server is verified again and
+  `PrivateAudio.check_env()` checks the very environment it is given: every audio
+  variable names the private server, and none of the caller's is left.
   Anything else is `no launch: ...` and the game is not started.
-- **The guard stays, as a second layer**, on the user's own server: any stream or client
-  of the game's there (by pid, container pid or `a2test.session` marker) is a leak, is
-  muted and killed (a client disconnected), and the game is stopped.
+- **The guard stays, as a second layer**, for as long as the game runs: a process of its
+  own (`bench/audioguard.py`, log in `logs/audioguard.log`), since `a2test drive launch`
+  returns within seconds. On the user's own server any stream or client of the game's
+  (by pid, container pid or `a2test.session` marker) is a leak: muted, its PipeWire node
+  or client destroyed (`pw-cli destroy`; pactl has no kill command), and the game is
+  stopped. If the private server stops while the game runs, the game is stopped too.
 - `a2film` records the sinks' monitors from the private server (the session's
   `null_sink.server`). `--audio` is unchanged: it plays on the user's output on purpose.
 
@@ -418,7 +424,9 @@ Windows program (`audio/tone.exe`, through umu and Proton with the game's launch
 environment, on a headless sway of its own and a prefix of its own in
 `$A2TEST_CACHE/audio-selftest/`) each linked to the private null sink, and `pw-dump -m`
 on the user's server for the whole run, which sees a control client sent there on
-purpose (`pactl info`, silent) and nothing of the tone runs. `--no-wine` skips the
+purpose (`pactl info`, silent) and nothing of the tone runs. It also checks
+`check_env()` and the guard, against a stand-in game (a `sleep`) and a silent client
+carrying the session's marker. `--no-wine` skips the
 Proton part. Run it after changing anything in the launch environment.
 
 ## Audio stems

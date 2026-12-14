@@ -9,6 +9,14 @@
 # Heroic swallows that; this does not.
 set -euo pipefail
 
+# It plays on the user's own audio and display, with no private audio server
+# (testbench/README.md, "Private audio"): a person's tool, never an agent's. Agents
+# launch the game only through ./a2test.
+if [ -n "${CLAUDECODE:-}" ]; then
+    echo "run-wine.sh: refused in an agent session (no private audio server); use ./a2test" >&2
+    exit 2
+fi
+
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/a2env.sh"
 GAME="$A2_GAME" PREFIX="$A2_PREFIX" PROTON="$A2_PROTON"
 

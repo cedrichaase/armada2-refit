@@ -15,11 +15,13 @@ pressure-vessel container takes the PipeWire and Pulse sockets from; it drops
 configuration whose only PCM is `null`, so alsa-lib knows no `hw:` device either.
 Inside the container the user's own sockets do not exist.
 
-Fail closed: `verify()` runs before every launch and raises unless the private server
+Fail closed: `verify()` runs before every launch (and `check_env()` on the very environment
+the game is given) and raises unless the private server
 answers on its own sockets (which are not the user's), its only sinks are this
 session's null sinks, it has no device and no hardware node, and the session manager
 is there to link the game's streams. The session refuses to launch on any of those.
-The guard on the user's own session (`Session._audio_watchdog`) stays as a second layer.
+The guard on the user's own session (audioguard.py, for as long as the game runs) stays
+as a second layer.
 """
 import json
 import os
@@ -163,6 +165,16 @@ class PrivateAudio:
         e = {k: v for k, v in base.items() if k not in self.DROP}
         e.update(self.client_env())
         return e
+
+    def check_env(self, env):
+        """Fail closed on the environment actually handed to the game: every variable
+        that names an audio server, runtime directory or audio config is the private
+        server's, and none of the caller's that could name another one is left."""
+        want = self.client_env()
+        bad = sorted({k for k, v in want.items() if env.get(k) != v} |
+                     {k for k in self.DROP if k in env and k not in want})
+        if bad:
+            raise AudioError('the game\'s environment does not name the private server alone: ' + ', '.join(bad))
 
     def run(self, argv, timeout=10, **kw):
         """A client command against the private server only."""

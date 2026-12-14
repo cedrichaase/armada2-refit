@@ -1146,6 +1146,13 @@ exec sh -c 'env > {envfile}.tmp && mv {envfile}.tmp {envfile}'
         # a marker the watchdog can match whatever pid namespace the game ends up in
         env['PULSE_PROP'] = f'a2test.session={self.s["id"]}'
         env['PIPEWIRE_PROPS'] = f'{{ a2test.session = "{self.s["id"]}" }}'
+        if not self.s['audio']:
+            # fail closed on what the game is actually given, right before it is given it
+            try:
+                pa.verify()
+                pa.check_env(env)
+            except AudioError as e:
+                raise GameError(f'no launch: {e}')
         (logs / 'launch-env.txt').write_text(
             f'cwd: {exe.parent}\nargv: python3 {config.UMU} {exe} {args}\n'
             f'vulkan validation: {"on" if "VK_INSTANCE_LAYERS" in venv else "off"}\n\n' +
@@ -1172,7 +1179,7 @@ exec sh -c 'env > {envfile}.tmp && mv {envfile}.tmp {envfile}'
                         f'Vulkan validation {"on" if "VK_INSTANCE_LAYERS" in venv else "off"}' +
                         ('' if self.s['audio'] else f', audio to the null sink {self.s["null_sink"]["name"]}'))
         if not self.s['audio']:
-            threading.Thread(target=self._audio_watchdog, daemon=True).start()
+            self.start_audio_guard()
             self.assert_silent()
             routed = [label for _, _, label in self.private_audio(start=False).streams()]
             self.log.action('the private audio server has ' +
@@ -1257,8 +1264,9 @@ exec sh -c 'env > {envfile}.tmp && mv {envfile}.tmp {envfile}'
         return pids
 
     def audio_streams(self):
-        """This session's streams and clients on the USER's server: [(kind, index, label)].
-        With the private server there should never be any; each one is a leak."""
+        """This session's streams and clients on the USER's server: [(kind, index, label,
+        PipeWire object id)]. With the private server there should never be any; each one
+        is a leak."""
         pids = self._our_pids()
         sinks = {it.get('index'): it.get('name') for it in _pactl_json('sinks')}
         out = []
@@ -1272,49 +1280,50 @@ exec sh -c 'env > {envfile}.tmp && mv {envfile}.tmp {envfile}'
                 if pid in pids or props.get('a2test.session') == self.s['id']:
                     where = f' on {sinks.get(it.get("sink"), "?")}' if kind == 'sink-inputs' else ''
                     out.append((kind, it.get('index'), f'{kind[:-1]} #{it.get("index")} '
-                                                       f'{props.get("application.name", "")} (pid {pid}){where}'))
+                                                       f'{props.get("application.name", "")} (pid {pid}){where}',
+                                props.get('object.id')))
         return out
 
     def _silence(self):
         """The second layer, on the user's own server: the game's process tree cannot see
         it, so any stream or client of ours there is a leak. A stream is muted and
-        killed at once, a client disconnected. Returns the leaks."""
+        killed at once, a client disconnected. Returns the leaks.
+
+        pactl has no kill command (`kill-sink-input`/`kill-client` are pacmd's, which
+        PipeWire does not have): the stream's node and the client are destroyed on the
+        PipeWire side, by the `object.id` pipewire-pulse reports for them."""
         leaks = []
-        for kind, idx, label in self.audio_streams():
+        for kind, idx, label, oid in self.audio_streams():
             if kind == 'sink-inputs':
                 subprocess.run(['pactl', 'set-sink-input-mute', str(idx), '1'], capture_output=True)
-                subprocess.run(['pactl', 'kill-sink-input', str(idx)], capture_output=True)
-            else:
-                subprocess.run(['pactl', 'kill-client', str(idx)], capture_output=True)
+            if oid:
+                subprocess.run(['pw-cli', 'destroy', str(oid)], capture_output=True, timeout=5)
             leaks.append(label)
         return leaks
 
-    def _audio_watchdog(self):
-        """For the whole case. `pactl subscribe` reports each new stream as it is created,
-        so a stray one is muted and killed within milliseconds; the game is then stopped
-        and the next step fails on it.
+    def start_audio_guard(self):
+        """The session's audio guard (audioguard.py), a process of its own for as long as
+        the game runs: `a2test drive launch` returns within seconds and a thread of it
+        would go with it. It stops the game if the private server goes, and on the
+        user's own server mutes and kills anything of the game's (`_silence`)."""
+        self.stop_audio_guard()
+        glog = open(self.dir / 'logs' / 'audioguard.log', 'a')
+        p = subprocess.Popen([sys.executable, '-m', 'bench.audioguard', str(self.statefile)],
+                             cwd=str(config.BENCH), stdin=subprocess.DEVNULL, stdout=glog,
+                             stderr=subprocess.STDOUT, start_new_session=True)
+        glog.close()
+        self.s['pids']['audioguard'] = p.pid
+        self.save()
 
-        `pactl subscribe` dies with the thread that started it (PR_SET_PDEATHSIG): a
-        session stopped by terminating its driver never reaches the `finally`, and each
-        orphaned subscriber kept a connection until pipewire-pulse refused every client
-        ("too many client application connections") and no session could start."""
-        sub = subprocess.Popen(['pactl', 'subscribe'], stdout=subprocess.PIPE, text=True,
-                               stderr=subprocess.DEVNULL, preexec_fn=_die_with_parent)
-        self._audio_sub = sub            # teardown kills it: readline() may wait on the next event
-        try:
-            leaks = self._silence()
-            while not leaks and self.running():
-                line = sub.stdout.readline()
-                if not line:
+    def stop_audio_guard(self):
+        pid = self.s['pids'].pop('audioguard', None)
+        if pid_alive(pid):
+            kill_group(pid)
+            for _ in range(20):
+                if not pid_alive(pid):
                     break
-                if ('sink-input' in line or 'on client' in line) and ("'new'" in line or "'change'" in line):
-                    leaks = self._silence()
-            if leaks:
-                self.log.action(f'the game reached the user\'s audio server ({", ".join(leaks)}): muted, '
-                                'killed, and stopped the game', status='fail')
-                self.stop_game()
-        finally:
-            sub.kill()
+                time.sleep(0.1)
+            kill_group(pid, signal.SIGKILL)
 
     def assert_silent(self, seconds=6):
         """The first seconds, synchronously, so a leak fails the launch itself."""
@@ -1551,12 +1560,10 @@ exec sh -c 'env > {envfile}.tmp && mv {envfile}.tmp {envfile}'
         try:
             # unconditionally: whatever the liveness check believes, nothing of this
             # prefix may outlive the session (it would keep rewriting a deleted clone)
+            self.stop_audio_guard()      # first: stopping the game and its server is no leak
             if self.s['pids'].get('launcher') or self.running():
                 self.stop_game()
         finally:
-            sub = getattr(self, '_audio_sub', None)
-            if sub:
-                sub.kill()
             self.stop_null_sink()
             try:
                 self.collect_logs()

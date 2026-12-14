@@ -222,6 +222,62 @@ def _group(pgid):
     return out
 
 
+def guard_checks(base, sm):
+    """audioguard.py against a fake session whose "game" is a `sleep` in a launcher group
+    of its own: it stops the game when a client carrying the session's marker appears on
+    the user's server (a `pactl subscribe`, which plays nothing), and when the private
+    server dies. Nothing is played."""
+    def session(tag):
+        sid = f'selftest-guard-{tag}-{os.getpid()}'
+        d = base / f'guard-{tag}'
+        (d / 'logs').mkdir(parents=True, exist_ok=True)
+        gpa = PrivateAudio(base / f'ga-{tag}', f'a2test-{sid}')
+        gpa.start()
+        game = subprocess.Popen(['sleep', '120'], start_new_session=True)
+        st = dict(id=sid, dir=str(d), work=str(d / 'work'), res=[640, 480], audio=False,
+                  pids=dict(launcher=game.pid), private_audio=gpa.state())
+        statefile = d / 'session.json'
+        statefile.write_text(json.dumps(st))
+        s = sm.Session.load(statefile)
+        s.start_audio_guard()
+        return s, gpa, game
+
+    def stopped(game, seconds=8.0):
+        try:
+            game.wait(seconds)
+            return True
+        except subprocess.TimeoutExpired:
+            game.kill()
+            game.wait()
+            return False
+
+    s, gpa, game = session('leak')
+    try:
+        time.sleep(1.5)
+        check(game.poll() is None, 'audioguard leaves a quiet game alone')
+        leak = subprocess.Popen(['pactl', 'subscribe'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                env=dict(os.environ, PULSE_PROP=f'a2test.session={s.s["id"]}'))
+        check(stopped(game), 'audioguard stops the game when a client of its reaches the user\'s server')
+        try:
+            leak.wait(5)
+            check(True, 'audioguard disconnected that client from the user\'s server')
+        except subprocess.TimeoutExpired:
+            leak.kill()
+            check(False, 'audioguard disconnected that client from the user\'s server')
+    finally:
+        s.stop_audio_guard()
+        gpa.stop()
+
+    s, gpa, game = session('down')
+    try:
+        time.sleep(1.5)
+        os.kill(gpa.pids['pipewire'], signal.SIGTERM)
+        check(stopped(game), 'audioguard stops the game when the private server dies')
+    finally:
+        s.stop_audio_guard()
+        gpa.stop()
+
+
 def main():
     wine = '--no-wine' not in sys.argv
     for tool in ('pipewire', 'wireplumber', 'pw-dump', 'pw-link', 'pw-play', 'paplay', 'pactl'):
@@ -331,6 +387,29 @@ def main():
         check(False, 'a session whose private server cannot start refuses to launch')
     except sm.GameError as e:
         check(str(e).startswith('no launch:'), f'a session whose private server cannot start refuses to launch ({e})')
+
+    # -- the environment handed to the game is checked, not only the server
+    good = pa.env_for(dict(os.environ, PULSE_SINK='elsewhere'))
+    try:
+        pa.check_env(good)
+        check(True, 'check_env() accepts the environment env_for() makes')
+    except AudioError as e:
+        check(False, f'check_env() accepts the environment env_for() makes ({e})')
+    for k, v in (('PULSE_SERVER', 'unix:/run/user/0/pulse/native'), ('XDG_RUNTIME_DIR', '/run/user/0'),
+                 ('PULSE_SINK', 'x'), ('ALSA_CONFIG_PATH', None)):
+        bad = dict(good)
+        if v is None:
+            bad.pop(k)
+        else:
+            bad[k] = v
+        try:
+            pa.check_env(bad)
+            check(False, f'check_env() refuses an environment with {k} changed')
+        except AudioError:
+            check(True, f'check_env() refuses an environment with {k} changed')
+
+    # -- the guard, for as long as the "game" runs (a sleep stands in for it)
+    guard_checks(base, sm)
 
     if not failed:
         shutil.rmtree(base, ignore_errors=True)
