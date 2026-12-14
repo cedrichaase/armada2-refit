@@ -91,8 +91,13 @@ if '"dpnet"="native"' not in t:
 EOF
 
 umu="${A2_UMU:-$A2_HEROIC/tools/runtimes/umu/umu_run.py}"
+# regsvr32 plays nothing, but no Wine process of the bench may see the user's audio
+# server (testbench/README.md, "Private audio"): an empty runtime directory has none.
+noaudio="$work/audio-none"
+mkdir -p -m 700 "$noaudio"
 for d in dplayx.dll dpnet.dll dpnhpast.dll dpnhupnp.dll; do
-    env DISPLAY="$display" GAMEID=umu-0 STORE=gog PROTONPATH="$A2_PROTON" \
+    env -u PIPEWIRE_REMOTE XDG_RUNTIME_DIR="$noaudio" PULSE_SERVER="unix:$noaudio/none" \
+        DISPLAY="$display" GAMEID=umu-0 STORE=gog PROTONPATH="$A2_PROTON" \
         WINEPREFIX="$prefix" STEAM_COMPAT_DATA_PATH="$prefix" \
         STEAM_COMPAT_INSTALL_PATH="$work/game" \
         STEAM_COMPAT_CLIENT_INSTALL_PATH="$HOME/.local/share/.steam/steam" \

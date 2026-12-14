@@ -129,9 +129,9 @@ a separate track and the mix is made in the edit (`films/README.md`, "Sound").
 | prepare | `ARMADA.PRF` line 5 set to the resolution, then `ui/install.sh` with `A2_GAME=<clone>`: this checkout's `UI.asi` in (the legacy plugins it replaced are gone from the repository; an old install's are `retire/`'s to take out: `ui/README.md`, "Installing", and "The legacy plugins" below). For `Mod: stock`, `a2mod stock` on the clone instead. With `--install PATH` (repeatable), `a2mod stock` and then each `PATH/install` in order (with `--only` the `--layers`, below), so the case shows exactly those checkouts; the log's `installs=` names each one's commit (`-dirty` if uncommitted). The `a2mod stock` comes done from the stock cache, and `prepare.log` carries its output from when the entry was made | `UI.asi` takes no resolution, so every case runs the same install: a pass at every aspect is what it claims |
 | display | `sway` with `WLR_BACKENDS=headless`, one output at exactly the resolution, `xwayland force` | the game gets the same Xwayland path it has under Hyprland, and nothing appears on the desktop |
 | input | `input/a2input`: a wlr virtual pointer and virtual keyboard on sway's seat, fed through a FIFO | see "Input" |
-| game | `umu_run.py` with Heroic's environment, the clone as `WINEPREFIX`/`STEAM_COMPAT_DATA_PATH`; silent: `winepulse.drv=d;winealsa.drv=d` | see "Traps" |
+| game | `umu_run.py` with Heroic's environment, the clone as `WINEPREFIX`/`STEAM_COMPAT_DATA_PATH`; silent: the session's private audio server, and no other, in its environment | see "Private audio" and "Traps" |
 | capture | `grim -o HEADLESS-1` | what the compositor actually shows, scaling included |
-| teardown | Proton's `wineserver -k` on the clone, the launcher's process group, sway; logs gathered; clone deleted | also when `session start` fails part-way (an install, the display, a launch the audio guard stops): before 2.12.1 such a session kept its sway, input and VNC running and stayed in `session list` with no game |
+| teardown | Proton's `wineserver -k` on the clone, the launcher's process group, the private audio server, sway; logs gathered; clone deleted | also when `session start` fails part-way (an install, the display, a launch the audio guard stops): before 2.12.1 such a session kept its sway, input and VNC running and stayed in `session list` with no game |
 
 ### The stock cache
 
@@ -378,6 +378,49 @@ their commands say so (`! scene.<hook> stood down: ...`). `spawn` takes Roots' O
 Roots' map planets (`map_planet_*`) are listed as kind `other`: their class is not a
 `PlanetClass`.
 
+## Private audio
+
+A session's game cannot reach the user's audio session at all: not its outputs, not its
+server. Each session runs a PipeWire of its own (`bench/privaudio.py`), started at the
+first launch, reused by a relaunch and stopped in teardown:
+
+- **One `pipewire` process** with the PulseAudio protocol module (so it is
+  pipewire-pulse as well) and a **`wireplumber`** to link streams, both started from an
+  empty environment: no D-Bus, no display, their runtime, config and state directories
+  under the session's work directory (`<work>/audio/`), and config names of their own,
+  so neither the user's PipeWire and WirePlumber fragments nor stored state apply.
+- **Its only outputs are null sinks**: `a2test-<id>`, and with `--stems` one per stem.
+  The server has no device factory and no ALSA, Bluetooth, JACK or realtime module;
+  WirePlumber runs its multi-instance `policy` profile with every hardware monitor off.
+  It cannot open a sound card.
+- **The game's environment names it and nothing else**: `XDG_RUNTIME_DIR`,
+  `PIPEWIRE_RUNTIME_DIR`, `PIPEWIRE_REMOTE`, `PULSE_SERVER` and a pulse client config
+  point at its sockets, and the caller's sink, node and server variables are dropped.
+  umu's container (pressure-vessel) takes the PipeWire and Pulse sockets it mounts from
+  `XDG_RUNTIME_DIR` and `PULSE_SERVER`; inside it the user's own sockets do not exist
+  (measured 2026-12-14: the container's `pipewire-0` and `pulse/native` are the private
+  ones, inode for inode). `ALSA_CONFIG_PATH` names a configuration whose only PCM is
+  `null`, so alsa-lib in the container knows no `hw:` device either.
+- **Fail closed.** Before every launch `PrivateAudio.verify()` checks that both daemons
+  run, that the sockets are the private ones and not the user's, that every sink is one
+  of the session's null sinks, that there is no device and no hardware node, that the
+  session manager is connected and that the pulse side's default sink is the session's.
+  Anything else is `no launch: ...` and the game is not started.
+- **The guard stays, as a second layer**, on the user's own server: any stream or client
+  of the game's there (by pid, container pid or `a2test.session` marker) is a leak, is
+  muted and killed (a client disconnected), and the game is stopped.
+- `a2film` records the sinks' monitors from the private server (the session's
+  `null_sink.server`). `--audio` is unchanged: it plays on the user's output on purpose.
+
+`python3 testbench/bench/privaudio_selftest.py` proves all of it without the game: the
+server's objects, alsa-lib's PCMs, a tone from `paplay`, from `pw-play` and from a small
+Windows program (`audio/tone.exe`, through umu and Proton with the game's launch
+environment, on a headless sway of its own and a prefix of its own in
+`$A2TEST_CACHE/audio-selftest/`) each linked to the private null sink, and `pw-dump -m`
+on the user's server for the whole run, which sees a control client sent there on
+purpose (`pactl info`, silent) and nothing of the tone runs. `--no-wine` skips the
+Proton part. Run it after changing anything in the launch environment.
+
 ## Audio stems
 
 The game plays four categories of sound, each with its own volume in the options and in
@@ -406,8 +449,8 @@ engine's texture formats, levels of detail, starfield and first mip level loaded
 DirectSound device, and Wine mixes all of a device's buffers into one output stream, so
 the bench could only ever record the whole mix: no setting of the game or of PipeWire
 can split it. `stems/Stems.asi` (in the clone only) opens one DirectSound device more
-per category, on a null sink the session makes for it (`a2test-<id>-<category>`, beside
-the session's own), and moves every 2D sound of that category onto it as it starts.
+per category, on a null sink the session makes for it on its private server
+(`a2test-<id>-<category>`, beside the session's own), and moves every 2D sound of that category onto it as it starts.
 What stays on the session's sink is the `effects` stem: the 3D effects, plus any
 category not named. A stem's volume is set to 20 in the clone, so each stem carries its
 sound at full level; categories not named keep the user's setting. `--mute` and
@@ -452,8 +495,11 @@ stem held `Mfed300.wav`, the voice stem `a2_fed01_intro.wav`, and the effects st
   and the user heard the menu music and the Borg cutscene. Disabling `winepulse.drv` and
   `winealsa.drv`: Proton-CachyOS's **`winepipewire.drv`**, which this prefix uses, played
   the stock case's menu music. Disabling every driver (or `Audio=""`): Armada2.exe dies at
-  start-up without an audio device (`virtual_setup_exception stack overflow`). What works:
-  each session loads its own null sink on the real server (`a2test-<session>`, unloaded in
+  start-up without an audio device (`virtual_setup_exception stack overflow`). **Since
+  2026-12-14 the game cannot see the real server at all ("Private audio"), after a second
+  stream still reached the user's output for a moment in a smoke run.** What follows is
+  how it was done before, kept for its measurements. Each session loaded its own null
+  sink on the real server (`a2test-<session>`, unloaded in
   teardown). In the clone's `user.reg` it is pre-registered under a GUID of ours
   (`Drivers\\<drv>\\devices\\0,<sink>`) and named as `DefaultOutput` and
   `DefaultVoiceOutput` for `winepipewire.drv` and `winepulse.drv`. mmdevapi reads those
@@ -1169,7 +1215,8 @@ chain DLLs. It is our code, compiled; nothing of the game is in it.
 
 `sway`, `grim`, `python-opencv` (numpy with it; its `dnn` module runs the OCR models),
 `wayland-scanner`
-and `cc` (for `a2input`), `pactl`, Heroic's Proton-CachyOS and umu, and `claude` for
+and `cc` (for `a2input`), `pipewire`, `wireplumber`, `pactl` and `pw-dump` (the private
+audio server), Heroic's Proton-CachyOS and umu, and `claude` for
 judged and agent steps. Optional: `wayvnc` (for the dashboard's live view and `--vnc`,
 with Chromium for `watch`'s window), `wf-recorder`, `tigervnc`. The texture
 pipeline's "no numpy" rule is about what that pipeline may assume. The bench is

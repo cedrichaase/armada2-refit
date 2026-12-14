@@ -33,6 +33,7 @@ import time
 from pathlib import Path
 
 from . import config, jobs, legacy, original, slots, stockcache
+from .privaudio import AudioError, PrivateAudio
 from .log import Log
 
 
@@ -1123,15 +1124,22 @@ exec sh -c 'env > {envfile}.tmp && mv {envfile}.tmp {envfile}'
             #   this prefix uses, still played the menu music (2026-09-26).
             # - Disabling every driver: Armada2.exe dies at start-up without an audio
             #   device (`virtual_setup_exception stack overflow`, every case).
-            # So: a null sink of this session's on the real server, pre-registered in the
-            # clone's registry under our own GUID and made Wine's default output
-            # (mmdevapi reads Software\Wine\Drivers\<drv>\DefaultOutput).  The watchdog
-            # checks the game's stream lands there and moves it there if not.
-            sink = self.start_null_sink()
+            # - A null sink on the user's own server, made Wine's default, with a guard
+            #   that moved stray streams: a second stream still reached the user's output
+            #   for a moment (2026-12-14), and nothing on a shared server can stop that.
+            # So: a private PipeWire of this session's (privaudio.py) whose only outputs
+            # are null sinks, and the game's environment names its sockets alone, so the
+            # user's server does not exist for the game's process tree. It is verified
+            # before every launch; a launch without it is refused. The registry entry
+            # (mmdevapi reads Software\Wine\Drivers\<drv>\DefaultOutput) still names
+            # the session's sink, so with stems the main mix stays on it.
+            pa = self.private_audio()
+            sink = pa.sink
             if self.s.get('stems'):
                 self.start_stems()
             env['WINEDLLOVERRIDES'] = self.dll_overrides() + ';winealsa.drv=d;wineoss.drv=d'
             route_wine_audio(self.prefix_dir / 'pfx' / 'user.reg', sink)
+            env = pa.env_for(env)
         set_vulkan_keys(d / 'Display8.ini')
         venv = vulkan_env(d, self.dir / 'logs')
         env.update(venv)
@@ -1166,41 +1174,44 @@ exec sh -c 'env > {envfile}.tmp && mv {envfile}.tmp {envfile}'
         if not self.s['audio']:
             threading.Thread(target=self._audio_watchdog, daemon=True).start()
             self.assert_silent()
+            routed = [label for _, _, label in self.private_audio(start=False).streams()]
+            self.log.action('the private audio server has ' +
+                            (f'the game\'s streams: {"; ".join(routed)}' if routed else 'no stream yet'))
 
     # ------------------------------------------------------------------ audio
 
-    def start_null_sink(self):
-        """A sink on the real server that plays nowhere, one per session (parallel cases
-        each get their own). Unloaded in teardown. A relaunch reuses the session's sink
-        (loading another of the same name leaked one per launch: the teardown unloaded
-        only the last), and the first launch sweeps the sinks of sessions that are gone."""
-        name = f'a2test-{self.s["id"]}'
-        sweep_stale_sinks()
-        have = [m for m, n in _null_sink_modules() if n == name]
-        if have:
-            for extra in have[1:]:      # duplicates an earlier build leaked
-                subprocess.run(['pactl', 'unload-module', str(extra)], capture_output=True)
-            self.s['null_sink'] = dict(name=name, module=have[0])
+    def private_audio(self, start=True):
+        """This session's private audio server (privaudio.py): started on the first
+        launch, reused by a relaunch, and verified every time. Fails closed: any
+        problem is a GameError and the game is not launched."""
+        st = self.s.get('private_audio')
+        pa = PrivateAudio.load(st) if st else PrivateAudio(self.work / 'audio', f'a2test-{self.s["id"]}',
+                                                          logdir=self.dir / 'logs')
+        if not start:
+            return pa
+        try:
+            what = pa.start()
+        except AudioError as e:
+            self.s['private_audio'] = pa.state()
             self.save()
-            return name
-        r = subprocess.run(['pactl', 'load-module', 'module-null-sink', f'sink_name={name}',
-                            f'sink_properties=device.description={name}'],
-                           capture_output=True, text=True)
-        if r.returncode:
-            raise GameError(f'could not create the silent sink: {r.stderr.strip()}')
-        self.s['null_sink'] = dict(name=name, module=int(r.stdout.strip()))
+            raise GameError(f'no launch: {e}')
+        sweep_stale_sinks()         # null sinks sessions before the private server left on the user's
+        self.s['private_audio'] = pa.state()
+        self.s['null_sink'] = dict(name=pa.sink, server=pa.state()['pulse_server'])
         self.save()
-        return name
+        self.log.action(what)
+        return pa
 
     def stop_null_sink(self):
-        # every module that carries this session's names, not just the recorded ids
+        """The session's audio: its private server, and (from sessions before it) any
+        null sink of its names on the user's server."""
+        st = self.s.get('private_audio')
+        if st:
+            pa = PrivateAudio.load(st)
+            pa.stop()
+            self.s['private_audio'] = pa.state()
         mine = f'a2test-{self.s["id"]}'
         ids = {str(m) for m, n in _null_sink_modules() if n == mine or n.startswith(mine + '-')}
-        ns = self.s.get('null_sink')
-        if ns:
-            ids.add(str(ns['module']))
-        for st in (self.s.get('stem_sinks') or {}).values():
-            ids.add(str(st['module']))
         for m in sorted(ids):
             subprocess.run(['pactl', 'unload-module', m], capture_output=True)
 
@@ -1208,18 +1219,18 @@ exec sh -c 'env > {envfile}.tmp && mv {envfile}.tmp {envfile}'
         """`--stems`: a null sink per category, beside the session's own, and Stems.asi
         in the clone, which plays that category's sounds on a DirectSound device of their
         own on it (testbench/README.md, "Audio stems"). What stays on the session's sink is
-        the effects stem. Once per session: a relaunch keeps them."""
+        the effects stem. Once per session: a relaunch keeps them. They are sinks of the
+        session's private server, like its own."""
         sinks = self.s.get('stem_sinks') or {}
+        pa = self.private_audio(start=False)
         for cat in self.s['stems']:
             if cat in sinks:
                 continue
             name = f'a2test-{self.s["id"]}-{cat}'
-            r = subprocess.run(['pactl', 'load-module', 'module-null-sink', f'sink_name={name}',
-                                f'sink_properties=device.description={name}'],
-                               capture_output=True, text=True)
-            if r.returncode:
-                raise GameError(f'could not create the {cat} stem sink: {r.stderr.strip()}')
-            sinks[cat] = dict(name=name, module=int(r.stdout.strip()))
+            try:
+                sinks[cat] = dict(name=name, module=pa.add_sink(name))
+            except AudioError as e:
+                raise GameError(f'could not create the {cat} stem sink: {e}')
             self.s['stem_sinks'] = sinks
             self.save()
         r = subprocess.run(['bash', str(config.REPO / 'testbench/stems/build.sh')], capture_output=True, text=True)
@@ -1246,54 +1257,41 @@ exec sh -c 'env > {envfile}.tmp && mv {envfile}.tmp {envfile}'
         return pids
 
     def audio_streams(self):
-        """This session's playback streams: [(index, sink name, label)]."""
+        """This session's streams and clients on the USER's server: [(kind, index, label)].
+        With the private server there should never be any; each one is a leak."""
         pids = self._our_pids()
-        sinks = _pactl_json('sinks')
-        names = {it.get('index'): it.get('name') for it in sinks}
+        sinks = {it.get('index'): it.get('name') for it in _pactl_json('sinks')}
         out = []
-        for it in _pactl_json('sink-inputs'):
-            props = it.get('properties', {})
-            try:
-                pid = int(props.get('application.process.id', -1))
-            except ValueError:
-                pid = -1
-            sink = names.get(it.get('sink'), '')
-            ns = self.s.get('null_sink') or {}
-            if pid in pids or props.get('a2test.session') == self.s['id'] or sink == ns.get('name'):
-                out.append((it.get('index'), sink, f'#{it.get("index")} {props.get("application.name", "")} '
-                                                    f'(pid {pid}) on {sink}'))
+        for kind in ('sink-inputs', 'clients'):
+            for it in _pactl_json(kind):
+                props = it.get('properties', {})
+                try:
+                    pid = int(props.get('application.process.id', -1))
+                except ValueError:
+                    pid = -1
+                if pid in pids or props.get('a2test.session') == self.s['id']:
+                    where = f' on {sinks.get(it.get("sink"), "?")}' if kind == 'sink-inputs' else ''
+                    out.append((kind, it.get('index'), f'{kind[:-1]} #{it.get("index")} '
+                                                       f'{props.get("application.name", "")} (pid {pid}){where}'))
         return out
 
     def _silence(self):
-        """Move any stream of ours that is not on our null sink onto it, and mute it.
-        Returns the ones that had to be moved: each is a leak."""
-        ns = (self.s.get('null_sink') or {}).get('name')
+        """The second layer, on the user's own server: the game's process tree cannot see
+        it, so any stream or client of ours there is a leak. A stream is muted and
+        killed at once, a client disconnected. Returns the leaks."""
         leaks = []
-        corked = {it.get('index') for it in _pactl_json('sink-inputs') if it.get('corked')}
-        it_corked = corked.__contains__
-        for idx, sink, label in self.audio_streams():
-            if not sink:
-                continue      # not linked to any sink yet, so inaudible; its 'change' event comes back here
-            if it_corked(idx) and sink != ns and not sink.startswith('a2test-'):
-                # Corked: it plays nothing. winepulse opens a corked "format test stream"
-                # on EVERY sink at start-up (the user's outputs included) to probe its
-                # format and closes it within milliseconds; catching one was stopping the
-                # game as a leak (2026-10-29: 3 of 6 launches on a busy bench). An uncork
-                # is a 'change' event, which comes back here.
-                continue
-            if sink != ns and not sink.startswith('a2test-'):   # any session's null sink is silent
+        for kind, idx, label in self.audio_streams():
+            if kind == 'sink-inputs':
                 subprocess.run(['pactl', 'set-sink-input-mute', str(idx), '1'], capture_output=True)
-                if ns:
-                    subprocess.run(['pactl', 'move-sink-input', str(idx), ns], capture_output=True)
-                leaks.append(label)
-            elif not self.s.get('audio_routed'):
-                self.s['audio_routed'] = label
-                self.log.action(f"the game's audio goes to the silent sink: {label}")
+                subprocess.run(['pactl', 'kill-sink-input', str(idx)], capture_output=True)
+            else:
+                subprocess.run(['pactl', 'kill-client', str(idx)], capture_output=True)
+            leaks.append(label)
         return leaks
 
     def _audio_watchdog(self):
         """For the whole case. `pactl subscribe` reports each new stream as it is created,
-        so a stray one is moved and muted within milliseconds; the game is then stopped
+        so a stray one is muted and killed within milliseconds; the game is then stopped
         and the next step fails on it.
 
         `pactl subscribe` dies with the thread that started it (PR_SET_PDEATHSIG): a
@@ -1309,11 +1307,11 @@ exec sh -c 'env > {envfile}.tmp && mv {envfile}.tmp {envfile}'
                 line = sub.stdout.readline()
                 if not line:
                     break
-                if 'sink-input' in line and ("'new'" in line or "'change'" in line):
+                if ('sink-input' in line or 'on client' in line) and ("'new'" in line or "'change'" in line):
                     leaks = self._silence()
             if leaks:
-                self.log.action(f'the game played to a real output ({", ".join(leaks)}): moved to the '
-                                'silent sink, muted, and stopped the game', status='fail')
+                self.log.action(f'the game reached the user\'s audio server ({", ".join(leaks)}): muted, '
+                                'killed, and stopped the game', status='fail')
                 self.stop_game()
         finally:
             sub.kill()
@@ -1325,8 +1323,8 @@ exec sh -c 'env > {envfile}.tmp && mv {envfile}.tmp {envfile}'
             leaks = self._silence()
             if leaks:
                 self.stop_game()
-                raise GameError(f'the game played to a real output ({", ".join(leaks)}); moved, muted '
-                                'and stopped it')
+                raise GameError(f'the game reached the user\'s audio server ({", ".join(leaks)}); '
+                                'muted, killed and stopped it')
             time.sleep(0.1)
 
     def game_pids(self):

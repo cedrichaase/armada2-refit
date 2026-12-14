@@ -462,15 +462,20 @@ class Take:
                                      '-f', raw + '.mkv'], env=env, stdin=subprocess.DEVNULL,
                                     stdout=self.log, stderr=subprocess.STDOUT, start_new_session=True)
         sink = (st.get('null_sink') or {}).get('name')
+        # the session's sinks are on its private audio server (testbench/README.md,
+        # "Private audio"); parec must name that server, never the user's
+        server = (st.get('null_sink') or {}).get('server')
+        aenv = dict(os.environ, PULSE_SERVER=server) if server else None
         self.aud = subprocess.Popen(['parec', '-d', sink + '.monitor', '--file-format=wav', raw + '.wav'],
                                     stdin=subprocess.DEVNULL, stdout=self.log, stderr=subprocess.STDOUT,
-                                    start_new_session=True) if sink else None
+                                    env=aenv, start_new_session=True) if sink else None
         # each stem's own sink (Stems: ...); what stays on the session's sink is the effects
         self.stem_recs = {}
         for cat, ss in sorted((st.get('stem_sinks') or {}).items()):
             self.stem_recs[cat] = subprocess.Popen(
                 ['parec', '-d', ss['name'] + '.monitor', '--file-format=wav', f'{raw}.{cat}.wav'],
-                stdin=subprocess.DEVNULL, stdout=self.log, stderr=subprocess.STDOUT, start_new_session=True)
+                stdin=subprocess.DEVNULL, stdout=self.log, stderr=subprocess.STDOUT, env=aenv,
+                start_new_session=True)
         if self.stem_recs and self.shot.stems and set(self.stem_recs) != set(self.shot.stems):
             self.note(f'stems: the session has {", ".join(self.stem_recs)}, the shot wants {", ".join(self.shot.stems)}')
         return time.time()
