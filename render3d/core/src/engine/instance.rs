@@ -152,6 +152,24 @@ pub fn instance_database(inst: usize) -> usize {
     field(inst, off::INST_DATABASE())
 }
 
+/// The damage systems a craft instance hides as it stands, a bit per `system_bytes`
+/// entry: a system byte that is not 0 (the system works) hides that system's damage
+/// subtree, an assimilated byte at 0 hides `borg` (`CraftInstance::RenderInternal`).
+/// Read as the instance holds them, without `CraftInstance::Update`: for an instance
+/// with no object, such as the one `BuildingEffect` builds, whose constructor sets
+/// every system working.
+pub fn systems_hidden(inst: usize) -> u8 {
+    let mut h = 0u8;
+    for (s, &byte) in system_bytes().iter().enumerate() {
+        let b = field_u8(inst, byte);
+        let hide = if s == 5 { b == 0 } else { b != 0 };
+        if hide {
+            h |= 1 << s;
+        }
+    }
+    h
+}
+
 /// The instance's class (`GameObjectInstance+0x98`), for crafts the `CraftClass`.
 pub fn instance_class(inst: usize) -> usize {
     field(inst, off::INST_CLASS())

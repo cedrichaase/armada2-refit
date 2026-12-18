@@ -22,6 +22,9 @@ pub struct Feed {
     pub world: M34,
     pub time: f32,
     pub eye: V3,
+    /// The damage systems whose emitters stay hidden, a bit per
+    /// `engine::instance::system_bytes` entry (0: every emitter shows).
+    pub hidden: u8,
 }
 
 static mut LIVE: bool = false;
@@ -43,8 +46,16 @@ pub fn set_live(on: bool) {
 /// every other particle. Does nothing while the particles module is not live.
 #[allow(static_mut_refs)]
 pub fn feed(key: usize, sod: &str, world: &M34, v: &View) {
+    feed_hidden(key, sod, world, v, 0);
+}
+
+/// As `feed`, for a craft instance: the emitters under the damage systems in `hidden`
+/// (`engine::instance::systems_hidden`) stay off, as the engine's draw of the instance
+/// keeps them.
+#[allow(static_mut_refs)]
+pub fn feed_hidden(key: usize, sod: &str, world: &M34, v: &View, hidden: u8) {
     if live() {
-        unsafe { QUEUE.push(Feed { key, sod: String::from(sod), world: *world, time: v.time, eye: v.eye }) };
+        unsafe { QUEUE.push(Feed { key, sod: String::from(sod), world: *world, time: v.time, eye: v.eye, hidden }) };
     }
 }
 
