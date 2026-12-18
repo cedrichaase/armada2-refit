@@ -1068,7 +1068,12 @@ fn draw_instance(v: &View, key: usize, inst: usize, craft: bool, sod: &str, worl
     }
     let Some(model) = scene::model(sod) else { return false };
     let clock = pose::Clock::of_instance(inst, v.time);
-    let mut p = pose::pose(&model.sod, &model.info, world, clock, pose::auto(v.eye));
+    // A face-limited instance (a station being built) shows the coarsest level, as
+    // `BuildingEffect::Render` selects it (`SelectActiveLOD(0)`): its face count is that
+    // level's, and another level, in its own face order, built the station in another
+    // order (the Cardassian starbase's lit pylon tips before the pylons, #159).
+    let lod = if hooks::face_limit(inst) >= 0 { pose::Lod::Forced(0) } else { pose::auto(v.eye) };
+    let mut p = pose::pose(&model.sod, &model.info, world, clock, lod);
     instance::visibility(0, inst, craft, &model, &mut p);
     let (c, r) = draw::model_sphere(&model);
     let centre = world.transform_point(c);
